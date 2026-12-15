@@ -1,49 +1,22 @@
-// Capture déléguée à Chromium : écran ou fenêtre choisis dans l'app, son de l'ordinateur en « loopback ».
-// macOS : son de l'ordinateur à partir de 14.2 ; un refus d'autorisation donne une piste muette, détectée côté interface.
-// Le son de l'ordinateur passe toujours par une capture d'écran : sans image gardée, l'interface laisse
-// l'écran principal ouvert en très basse définition et n'en enregistre rien.
-const { desktopCapturer, shell, systemPreferences } = require('electron');
+// Chromium demande une source d’affichage pour ouvrir le son système. Aucun aperçu n’est demandé.
+const { app, desktopCapturer, shell, systemPreferences } = require('electron');
 
 let pending = null;
-let ownWindows = () => [];
-
-async function sources() {
-  const own = new Set(ownWindows());
-  const list = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 200 }, fetchWindowIcons: false });
-  return list.filter(source => !own.has(source.id)).map((source, index) => ({
-    id: source.id,
-    nom: source.name || (source.id.startsWith('screen:') ? `Écran ${index + 1}` : 'Fenêtre sans titre'),
-    type: source.id.startsWith('screen:') ? 'ecran' : 'fenetre',
-    apercu: source.thumbnail && !source.thumbnail.isEmpty() ? source.thumbnail.toDataURL() : null
-  }));
-}
-
 async function firstScreen() {
   const list = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } });
   if (!list.length) throw new Error('Aucun écran trouvé pour capter le son de l’ordinateur.');
-  return list[0].id;
+  return list[0];
 }
 
-function choose(sourceId, systemAudio) {
-  if (typeof sourceId !== 'string' || !/^(screen|window):[\w:-]+$/.test(sourceId)) throw new Error('Source d’image inconnue.');
-  pending = { sourceId, systemAudio: Boolean(systemAudio) };
+function choose(screen) {
+  pending = screen;
 }
 
-// Seule la source choisie dans l'app peut être accordée, une fois.
-function install(session, windowIds) {
-  ownWindows = windowIds;
-  session.setDisplayMediaRequestHandler(async (_request, callback) => {
-    const choice = pending;
+function install(session) {
+  session.setDisplayMediaRequestHandler((_request, callback) => {
+    const screen = pending;
     pending = null;
-    try {
-      if (!choice) return callback({});
-      const list = await desktopCapturer.getSources({ types: ['screen', 'window'] });
-      const source = list.find(item => item.id === choice.sourceId);
-      if (!source) return callback({});
-      callback(choice.systemAudio ? { video: source, audio: 'loopback' } : { video: source });
-    } catch {
-      callback({});
-    }
+    callback(screen ? { video: screen, audio: 'loopback' } : {});
   });
 }
 
@@ -57,7 +30,9 @@ const SETTINGS = {
     ecran: 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
     son: 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'
   },
-  win32: { micro: 'ms-settings:privacy-microphone', ecran: 'ms-settings:privacy-graphicsCaptureProgrammatic' }
+  // Windows n'a pas d'autorisation propre au son de l'ordinateur : la capture « loopback » suit la sortie audio
+  // choisie. Le bon réglage est celui du son (constat G03 du 10 décembre 2026).
+  win32: { micro: 'ms-settings:privacy-microphone', ecran: 'ms-settings:privacy-graphicsCaptureProgrammatic', son: 'ms-settings:sound' }
 };
 
 function openSettings(kind) {
@@ -66,4 +41,13 @@ function openSettings(kind) {
   return Boolean(url);
 }
 
-module.exports = { sources, firstScreen, choose, install, askMicrophone, openSettings };
+module.exports = { firstScreen, choose, install, askMicrophone, openSettings, SETTINGS };
+
+async function audioOutput(){
+  if(process.platform!=='darwin')return {status:'unavailable',aec_capability:'not_inferred'};
+  const path=require('node:path'),fs=require('node:fs');
+  const binary=app.isPackaged?path.join(process.resourcesPath,'bin','audio-output'):path.join(__dirname,'../vendor/mac/bin/audio-output');
+  if(!fs.existsSync(binary))return {status:'unavailable',aec_capability:'not_inferred'};
+  return new Promise(resolve=>require('node:child_process').execFile(binary,[],{timeout:3000,maxBuffer:16384},(error,stdout)=>{try{resolve(error?{status:'unavailable'}:JSON.parse(stdout));}catch{resolve({status:'unavailable'});}}));
+}
+module.exports.audioOutput=audioOutput;

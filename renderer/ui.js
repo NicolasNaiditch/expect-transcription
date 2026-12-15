@@ -27,6 +27,11 @@ export const STATES = {
 };
 
 let noticeTimer = 0;
+export function clearNotice() {
+  clearTimeout(noticeTimer);
+  document.querySelector('#notice').hidden = true;
+}
+
 export function notice(message) {
   const host = document.querySelector('#notice');
   host.textContent = message;

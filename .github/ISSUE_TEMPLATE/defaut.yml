@@ -1,0 +1,43 @@
+name: Un défaut
+description: Quelque chose ne marche pas, ou pas comme prévu.
+labels: [défaut]
+body:
+  - type: markdown
+    attributes:
+      value: "Merci. N’ajoutez jamais d’enregistrement ni de transcription de personnes réelles : une description ou un son fictif suffit."
+  - type: dropdown
+    id: systeme
+    attributes:
+      label: Système
+      options: [Windows 11, Windows 10, macOS (puce Apple), Autre]
+    validations:
+      required: true
+  - type: input
+    id: ordinateur
+    attributes:
+      label: Ordinateur
+      description: "Marque et modèle, mémoire, processeur. Windows : Paramètres › Système › Informations système. Mac : menu Pomme › À propos de ce Mac."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version de l’app et modèle utilisé
+      description: "« Offert par ExpectPatient » donne la version ; Réglages, le modèle (Léger, Rapide ou Précis)."
+      placeholder: 0.3.6 · Rapide
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Ce que vous faisiez
+      description: Les étapes, dans l’ordre.
+    validations:
+      required: true
+  - type: textarea
+    id: constat
+    attributes:
+      label: Ce qui s’est affiché, et ce que vous attendiez
+      description: Une capture d’écran aide beaucoup.
+    validations:
+      required: true

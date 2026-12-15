@@ -2,12 +2,15 @@
 // viennent des mentions de l'Atlas territorial (attestation RNE du 14 août 2026) : les corriger là d'abord.
 import { api, escape, notice } from './ui.js';
 import { provenance } from './anonymisation/lexiques.js';
+import { presentation } from './presentation.js';
 
 const SITE = 'https://www.expectpatient.com/';
 const LEGIFRANCE_226_1 = 'https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042193566';
 const CONTACT = 'nicolas.naiditch@expectpatient.com';
+const RELEASES = 'https://github.com/NicolasNaiditch/expect-transcription/releases/latest';
 
 export async function renderAbout(main, anchor) {
+  const infos = await api.infos().catch(() => null);
   main.innerHTML = `
   <article class="reading">
     <div class="page-head"><p class="kicker">Qui fait Expect Transcription</p><h1>Un outil offert par ExpectPatient.</h1>
@@ -26,6 +29,16 @@ export async function renderAbout(main, anchor) {
         <li><strong>Des ressources en accès libre</strong><span>ExpectTools, une boîte à outils de méthode ; l’Atlas territorial de l’accès aux soins ; AGISS, un outil pédagogique.</span></li>
       </ul>
     </section>
+    <section class="reading-block">
+      <h2>Les modèles et les autorisations</h2>
+      <p>Pourquoi l’app demande de télécharger des modèles, et pourquoi votre ordinateur demande son accord pour écouter : la présentation de la première ouverture, en trois écrans.</p>
+      <div class="buttons"><button class="btn btn-secondary" id="replay-presentation" type="button">Revoir la présentation</button></div>
+    </section>
+    <section class="reading-block" id="version">
+      <h2>${infos ? `Votre version : ${escape(infos.version)}` : 'Votre version'}</h2>
+      <p>L’app ne cherche jamais seule une nouvelle version : elle ne se connecte pas sans vous. Le lien ouvre la page des versions dans votre navigateur. Si le numéro y est plus grand, téléchargez le fichier .dmg (Mac) ou .exe (Windows), pas « Source code », et installez-le par-dessus : vos enregistrements et vos modèles sont gardés.</p>
+      <div class="buttons"><a class="btn btn-secondary" href="${RELEASES}" target="_blank" rel="noopener">Voir s’il existe une version plus récente <span aria-hidden="true">↗</span></a></div>
+    </section>
     <section class="reading-block suggestions" id="suggestions">
       <h2>Une suggestion, un défaut, une idée ?</h2>
       <p>Expect Transcription s’améliore avec ce que vous en dites : ce qui manque, ce qui gêne, ce qui ne marche pas sur votre ordinateur. Écrivez à Nicolas Naïditch, qui l’a conçue. N’hésitez pas.</p>
@@ -40,6 +53,7 @@ export async function renderAbout(main, anchor) {
   </article>`;
   // L'app ouvre la messagerie avec l'adresse et un objet fixes (version et système) : rien d'autre.
   main.querySelector('#write-contact').addEventListener('click', () => api.ecrire());
+  main.querySelector('#replay-presentation')?.addEventListener('click', () => presentation());
   main.querySelector('#copy-contact').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(CONTACT); notice(`Adresse copiée : ${CONTACT}`); } catch { notice(CONTACT); }
   });
@@ -83,14 +97,14 @@ export async function renderMentions(main, anchor) {
     <section class="reading-block">
       <p class="section-label">Données personnelles</p>
       <h2>ExpectPatient ne collecte rien.</h2>
-      <p>Ni compte, ni mesure d’audience, ni traceur. Vos enregistrements, leurs textes et les modèles restent sur cet ordinateur. L’application ne se connecte que pour télécharger un modèle de transcription, quand vous le demandez, depuis Hugging Face (Hugging Face, Inc.), qui reçoit alors les informations techniques de la connexion, dont l’adresse IP. Les liens vers expectpatient.com ou Légifrance s’ouvrent dans votre navigateur.</p>
+      <p>Ni compte, ni mesure d’audience, ni traceur. Vos enregistrements, leurs textes et les modèles restent sur cet ordinateur. L’application ne se connecte que pour télécharger un modèle, quand vous le demandez, depuis Hugging Face (Hugging Face, Inc.), qui reçoit alors les informations techniques de la connexion, dont l’adresse IP. Le repérage des locuteurs compare les voix sur cet ordinateur pendant la transcription : les empreintes de voix calculées ne sont pas gardées, seuls les tours de parole et les noms que vous donnez sont rangés avec le texte. Les liens vers expectpatient.com, Légifrance ou la page des versions (GitHub) s’ouvrent dans votre navigateur.</p>
     </section>
 
     <section class="reading-block">
       <p class="section-label">Stockage sur cet ordinateur</p>
       <h2>Ce qui est gardé, et où.</h2>
       <dl class="legal-facts">
-        <div><dt>Vos enregistrements</dt><dd><span class="path">${escape(infos.bibliotheque)}</span> : un dossier par enregistrement, avec le son, l’image si vous l’avez gardée, la copie d’un fichier déposé et le texte.</dd></div>
+        <div><dt>Vos enregistrements</dt><dd><span class="path">${escape(infos.bibliotheque)}</span> : un dossier par enregistrement, avec le son et le texte. Une vidéo conservée avec une ancienne version peut aussi s’y trouver.</dd></div>
         ${models ? `<div><dt>Les modèles</dt><dd><span class="path">${escape(models.dossier)}</span></dd></div>` : ''}
         <div><dt>Vos préférences</dt><dd>Dans le stockage local de l’application : le thème, le modèle par défaut, les derniers réglages du studio (nom, sources, micro) et le fait d’avoir lu les conditions.</dd></div>
       </dl>
@@ -123,7 +137,7 @@ export async function renderMentions(main, anchor) {
     <section class="reading-block">
       <p class="section-label">Propriété intellectuelle et licences</p>
       <h2>Des logiciels libres, une marque protégée.</h2>
-      <p>L’application s’appuie sur Electron et whisper.cpp (licence MIT) et, sous Windows, sur le runtime Visual C++ de Microsoft ; les modèles Whisper sont publiés par OpenAI sous licence MIT. Le nom, le logo et les éléments d’identité ExpectPatient ne peuvent pas être réutilisés sans autorisation.</p>
+      <p>L’application s’appuie sur Electron et whisper.cpp (licence MIT), sur sherpa-onnx (Apache-2.0) et ONNX Runtime (MIT) pour le repérage des locuteurs et, sous Windows, sur le runtime Visual C++ de Microsoft ; les modèles Whisper sont publiés par OpenAI sous licence MIT, pyannote segmentation 3.0 sous licence MIT et CAM++ de 3D-Speaker sous Apache-2.0. Le nom, le logo et les éléments d’identité ExpectPatient ne peuvent pas être réutilisés sans autorisation.</p>
       <div class="buttons"><button class="btn btn-secondary" id="licences" type="button">Lire les licences</button></div>
     </section>
 

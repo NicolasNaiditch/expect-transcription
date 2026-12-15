@@ -1,12 +1,15 @@
 // Coquille de l'app : thème, témoin d'enregistrement, écouteurs du processus principal, conditions au
 // premier lancement et routeur. Chaque vue vit dans vues/ ; les textes des pages d'information dans pages.js.
-import { api, clock, escape, focusHeading, notice } from './ui.js';
+import { api, clearNotice, clock, escape, focusHeading, notice } from './ui.js';
 import { live, renderStudio } from './studio.js';
 import { renderAbout, renderMentions } from './pages.js';
+import { presentation } from './presentation.js';
+import { drawSetup } from './installation.js';
 import { currentRoute, main, refreshModels, state, store, stored } from './etat.js';
 import { ecouterDepot, renderImport } from './vues/fichier.js';
 import { renderList } from './vues/liste.js';
 import { remaining, renderRecord } from './vues/enregistrement.js';
+import { commitCorrection } from './vues/correction.js';
 import { drawProgress, renderModels } from './vues/modeles.js';
 
 // Le thème suit le système tant que la personne n'a pas choisi avec le bouton ; ce choix seul est retenu.
@@ -70,28 +73,48 @@ api.surProgressionModele(progress => {
   state.download = progress.etape === 'telechargement' || progress.etape === 'verification' ? progress : null;
   const bar = document.querySelector(`[data-model="${progress.id}"] .progress`);
   if (bar) drawProgress(bar, progress);
+  if (progress.etape === 'installe' || progress.etape === 'pause') { drawSetup(); if (currentRoute() === 'modeles') renderModels(); }
 });
 
-api.surProgressionTranscription(({ id, pourcentage }) => {
-  state.transcribing = { id, pourcentage, debut: state.transcribing?.id === id ? state.transcribing.debut : Date.now() };
+api.surEtatTranscription(({ id, travail }) => {
+  if (travail === 'en_cours') state.transcribing = { id, pourcentage: 0, debut: Date.now() };
+  else if (state.transcribing?.id === id) state.transcribing = null;
+  const routeId = location.hash.split('/')[2];
+  if (currentRoute() === 'enregistrement' && routeId === encodeURIComponent(id)) {
+    renderRecord(id).catch(error => notice(error.message));
+  } else if (currentRoute() === 'enregistrements') renderList().catch(error => notice(error.message));
+});
+
+api.surProgressionTranscription(({ id, pourcentage, etape }) => {
+  state.transcribing = { id, pourcentage, etape, debut: state.transcribing?.id === id ? state.transcribing.debut : Date.now() };
   const host = document.querySelector(`#transcript[data-id="${CSS.escape(id)}"] .progress`);
-  if (host) { host.querySelector('progress').value = pourcentage; host.querySelector('.progress-word').textContent = `${pourcentage} %${remaining(state.transcribing)}`; }
+  if (host) { host.querySelector('progress').value = pourcentage; host.querySelector('.progress-word').textContent = etape === 'conservation' ? 'Texte prêt · conservation des pistes…' : etape === 'locuteurs' ? 'Texte prêt · repérage des voix…' : `${pourcentage} %${remaining(state.transcribing)}`; }
 });
 
 /* ---------- Conditions, au premier lancement ---------- */
 
+// Puis, une fois, la présentation : pourquoi télécharger des modèles, pourquoi le système demande son accord.
 function conditions(route) {
   const dialog = document.querySelector('#conditions');
-  if (stored('conditions') === '1' || ['mentions', 'a-propos'].includes(route) || dialog.open) return;
+  if (['mentions', 'a-propos'].includes(route) || dialog.open) return;
+  if (stored('conditions') === '1') { if (stored('presentation') !== '1') presentation(); return; }
   dialog.showModal();
-  dialog.querySelector('#conditions-yes').onclick = () => { store('conditions', '1'); dialog.close(); focusHeading(); };
+  dialog.querySelector('#conditions-yes').onclick = () => { store('conditions', '1'); dialog.close(); presentation(); };
   dialog.querySelector('#conditions-more').onclick = () => dialog.close();
   dialog.oncancel = event => event.preventDefault();
 }
 
 /* ---------- Routeur ---------- */
 
+let displayedHash = location.hash;
 async function route() {
+  const requested = location.hash;
+  if (!await commitCorrection()) {
+    if (location.hash === requested) history.replaceState(null, '', displayedHash || '#/enregistrer');
+    return;
+  }
+  if (location.hash !== requested) return;
+  displayedHash = requested;
   state.cleanup?.();
   state.cleanup = null;
   const parts = location.hash.replace(/^#\//, '').split('/');
@@ -108,14 +131,16 @@ async function route() {
     else state.cleanup = await renderStudio(main, { models: await refreshModels() });
     document.title = `${main.querySelector('h1')?.textContent?.trim() || 'Expect Transcription'} · Expect Transcription`;
     if (!(['mentions', 'a-propos'].includes(name) && parts[1])) focusHeading();
+    if (name === 'enregistrement' && parts[2] === 'transcrire') main.querySelector('#transcribe')?.focus();
   } catch (error) {
     main.innerHTML = `<p class="alert">${escape(error.message)}</p><a class="back-link" href="#/enregistrements">← Mes enregistrements</a>`;
   } finally {
     main.removeAttribute('aria-busy');
   }
+  drawSetup(name);
   conditions(name);
 }
 
 ecouterDepot();
-window.addEventListener('hashchange', route);
+window.addEventListener('hashchange', () => { clearNotice(); route(); });
 route();

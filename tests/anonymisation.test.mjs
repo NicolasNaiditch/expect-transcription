@@ -84,3 +84,32 @@ test('autres formats de numéros et d’adresses', () => {
   assert.equal(b, 'La carte [NUMÉRO 1] a expiré.');
   assert.equal(c, 'Écrivez au [ADRESSE 1].');
 });
+
+// Audit du 11 décembre : un numéro dicté avec une pause de 1,5 s sort en deux segments, que le TXT et le Word
+// rassemblent dans le même tour de parole. Il doit être masqué d'un seul tenant, sur les deux segments.
+test('un numéro coupé par une pause reste masqué dans le tour de parole', async () => {
+  const { createRequire } = await import('node:module');
+  const { parseWhisper } = createRequire(import.meta.url)('../main/word-timing.js');
+  const { plainText } = await import('../renderer/locuteurs.js');
+  const { transcriptWord } = await import('../renderer/word.js');
+  let t = 0;
+  const transcription = 'Mon numéro est le 06 12 34 56 78 merci'.split(' ').map((mot, i) => {
+    const row = { offsets: { from: Math.round(t * 1000), to: Math.round((t + 0.4) * 1000) }, text: (i ? ' ' : '') + mot };
+    t += 0.4 + (i === 6 ? 1.5 : 0.05);
+    return row;
+  });
+  const segments = parseWhisper({ transcription }).segments.map(segment => ({ ...segment, locuteur: 'm1', provenance: 'micro' }));
+  assert.equal(segments.length, 2);
+  const result = anonymiser(segments);
+  assert.equal(result.total, 1);
+  assert.deepEqual(result.segments.map(segment => segment.texte), ['Mon numéro est le [TÉLÉPHONE 1]', ' merci']);
+  assert.deepEqual(result.table.map(entry => [entry.categorie, entry.formes]), [['telephone', ['06 12 34 56 78']]]);
+  const txt = plainText(result.segments, new Map([['m1', 'Micro 1']]));
+  assert.equal(txt, 'Micro 1 : Mon numéro est le [TÉLÉPHONE 1] merci\n');
+  for (const digits of ['34 56 78', '06 12']) assert.ok(!txt.includes(digits));
+  const docx = Buffer.from(transcriptWord({ segments: result.segments, anonyme: true })).toString('utf8');
+  assert.ok(docx.includes('[TÉLÉPHONE 1] merci') && !docx.includes('34 56 78') && !docx.includes('06 12'));
+  // Deux voix différentes ne se rassemblent pas : rien n'est masqué à cheval sur elles.
+  const deux = anonymiser(segments.map((segment, i) => ({ ...segment, locuteur: i ? 'm2' : 'm1' })));
+  assert.equal(deux.total, 0);
+});

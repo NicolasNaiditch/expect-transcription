@@ -1,5 +1,5 @@
 {
-  "_lisez_moi": "Catalogue figé : adresse au commit, taille et SHA-256 relevés sur les métadonnées officielles Hugging Face le 2 novembre 2026. Le défaut se choisit après le banc (docs/adr/0028). Licence des poids Whisper et des fichiers ggml : MIT.",
+  "_lisez_moi": "Catalogue figé : adresse au commit, taille et SHA-256 relevés sur les métadonnées officielles Hugging Face le 2 novembre 2026. Le défaut se choisit après le banc (docs/adr/0028). Licence des poids Whisper et des fichiers ggml : MIT. Repérage des locuteurs (3 novembre 2026, après accord) : segmentation pyannote 3.0 (MIT) au commit du miroir de l'auteur de sherpa-onnx, identique à l'archive officielle (même SHA-256) ; empreinte de voix CAM++ de 3D-Speaker (Apache-2.0), fichier officiel des versions de sherpa-onnx, SHA-256 relevé au téléchargement. Le 9 décembre 2026, cette empreinte n'était plus servie par la version GitHub de sherpa-onnx, remplacée le 19 novembre (1 octet de plus, 53cab20b…) : adresse figée au commit 0743f301 du dépôt Hugging Face de l'auteur, qui sert le même fichier (même taille, même SHA-256). Toute adresse du catalogue est figée à un commit.",
   "detection_parole": {
     "id": "silero-v6.2.0",
     "fichier": "ggml-silero-v6.2.0.bin",
@@ -8,11 +8,43 @@
     "sha256": "2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987",
     "licence": "MIT"
   },
+  "locuteurs": [
+    {
+      "id": "segmentation",
+      "nom": "tours de parole (pyannote 3.0)",
+      "fichier": "pyannote-segmentation-3.0.onnx",
+      "url": "https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/9403a6902bb58e3d5ae8c7e77c3422de279db2e0/model.onnx",
+      "octets": 5992913,
+      "sha256": "220ad67ca923bef2fa91f2390c786097bf305bceb5e261d4af67b38e938e1079",
+      "licence": "MIT"
+    },
+    {
+      "id": "empreinte",
+      "nom": "empreinte de voix (CAM++, 3D-Speaker)",
+      "fichier": "3dspeaker-campplus-zh-en-16k.onnx",
+      "url": "https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/0743f301363dec56491a490f6d6cbc9d67f9a3bf/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx",
+      "octets": 28281164,
+      "sha256": "aa3cfc16963a10586a9393f5035d6d6b57e98d358b347f80c2a30bf4f00ceba2",
+      "licence": "Apache-2.0"
+    }
+  ],
   "modeles": [
     {
+      "id": "precis",
+      "asr_strategy": "native-vad",
+      "nom": "Précis",
+      "resume": "Le plus fidèle pour les noms et les termes du cours.",
+      "fichier": "ggml-large-v3-turbo-q5_0.bin",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin",
+      "octets": 574041195,
+      "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+      "licence": "MIT"
+    },
+    {
       "id": "rapide",
+      "asr_strategy": "micro-original-windows",
       "nom": "Rapide",
-      "resume": "Pour un ordinateur modeste ou une longue séance. Plus d'erreurs sur les noms propres.",
+      "resume": "Un bon équilibre pour les longues séances et les ordinateurs modestes.",
       "fichier": "ggml-small-q5_1.bin",
       "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small-q5_1.bin",
       "octets": 190085487,
@@ -20,13 +52,14 @@
       "licence": "MIT"
     },
     {
-      "id": "precis",
-      "nom": "Précis",
-      "resume": "Meilleure fidélité, notamment pour les termes techniques. Plus lent sans carte graphique.",
-      "fichier": "ggml-large-v3-turbo-q5_0.bin",
-      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin",
-      "octets": 574041195,
-      "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+      "id": "leger",
+      "asr_strategy": "micro-original-windows",
+      "nom": "Léger",
+      "resume": "Le moins gourmand en mémoire, avec davantage de mots à corriger.",
+      "fichier": "ggml-base-q5_1.bin",
+      "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base-q5_1.bin",
+      "octets": 59707625,
+      "sha256": "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
       "licence": "MIT"
     }
   ]

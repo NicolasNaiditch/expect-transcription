@@ -8,7 +8,7 @@
   <title>Expect Transcription</title>
   <link rel="stylesheet" href="partage/foundation.css">
   <link rel="stylesheet" href="partage/theme.css">
-  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="app.css"><link rel="stylesheet" href="partage/speaker-editor.css">
   <script src="app.js" type="module"></script>
 </head>
 <body>
@@ -25,17 +25,18 @@
         <a href="#/enregistrements" data-route="enregistrements">Mes enregistrements</a>
       </nav>
       <a id="live" class="live" href="#/enregistrer" hidden></a>
-      <a class="header-link" href="#/modeles" data-route="modeles">Transcription</a>
+      <a class="header-link" href="#/modeles" data-route="modeles">Réglages</a>
       <button id="theme-toggle" class="icon-button" type="button" aria-label="Passer en thème sombre"><span aria-hidden="true">◐</span></button>
     </div>
   </header>
+  <div id="setup" class="install-banner" role="region" aria-label="À installer" aria-live="polite" hidden></div>
   <main id="main" tabindex="-1"><p class="loading">Ouverture…</p></main>
   <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
   <footer>
     <span>Vos enregistrements et leur texte restent sur cet ordinateur.</span>
     <nav class="footer-nav" aria-label="Informations"><a href="#/a-propos/suggestions">Une suggestion ?</a><a href="#/a-propos" data-route="a-propos">Offert par ExpectPatient</a><a href="#/mentions" data-route="mentions">Mentions légales</a></nav>
   </footer>
-  <div id="drop" class="drop" hidden><p><strong>Déposez le fichier</strong><span>Il sera copié dans Expect Transcription, puis transcrit.</span></p></div>
+  <div id="drop" class="drop" hidden><p><strong>Déposez le fichier</strong><span>Son audio sera conservé et transcrit sur cet ordinateur.</span></p></div>
   <dialog id="confirm" aria-labelledby="confirm-title">
     <h2 id="confirm-title"></h2>
     <p id="confirm-text"></p>
@@ -59,6 +60,11 @@
     </ol>
     <p class="field-hint">Tout reste sur cet ordinateur : aucun compte, aucun envoi. Le détail est dans les <a href="#/mentions" id="conditions-more">mentions légales</a>.</p>
     <div class="buttons"><button id="conditions-yes" class="btn btn-primary" type="button" autofocus>J’ai compris, commencer</button></div>
+  </dialog>
+  <dialog id="presentation" class="conditions presentation" aria-labelledby="presentation-title">
+    <p class="kicker" id="presentation-step">Pour démarrer</p>
+    <div id="presentation-body" class="presentation-body"></div>
+    <div class="buttons"><button id="presentation-back" class="btn btn-secondary" type="button">Précédent</button><button id="presentation-models" class="btn btn-primary" type="button" hidden>Tout installer</button><button id="presentation-next" class="btn btn-primary" type="button">Suivant</button><button id="presentation-skip" class="text-button" type="button">Passer</button></div>
   </dialog>
   <div id="context-menu" class="context-menu" role="menu" hidden></div>
 </body>

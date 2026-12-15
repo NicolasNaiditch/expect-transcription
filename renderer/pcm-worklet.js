@@ -1,9 +1,14 @@
-// Reçoit le son déjà mélangé, dans un contexte audio à 16 kHz : convertit en PCM 16 bits
-// par paquets d'une demi-seconde. Pendant la pause, rien n'est écrit : texte et vidéo restent alignés.
+// Reçoit le son dans un contexte audio à 16 kHz et le convertit en PCM 16 bits, par paquets d'une demi-
+// seconde : le mélange, que lit le moteur, et, quand l'ordinateur et le micro sont tous deux là, leurs deux
+// pistes séparées (gauche : ordinateur, droite : micro). Les deux viennent des mêmes trames : elles restent
+// alignées à l'échantillon près. Pendant la pause, rien n'est écrit : texte et vidéo restent alignés.
+const pcm = value => { const v = Math.max(-1, Math.min(1, value)); return v < 0 ? v * 0x8000 : v * 0x7fff; };
+
 class Pcm16k extends AudioWorkletProcessor {
-  constructor() {
+  constructor(options) {
     super();
     this.buffer = new Int16Array(8000);
+    this.tracks = options?.processorOptions?.pistes ? new Int16Array(16000) : null;
     this.length = 0;
     this.paused = false;
     this.port.onmessage = event => {
@@ -15,9 +20,13 @@ class Pcm16k extends AudioWorkletProcessor {
 
   flush() {
     if (!this.length) { this.port.postMessage(null); return; }
-    const chunk = this.buffer.slice(0, this.length);
+    const mix = this.buffer.slice(0, this.length), message = { mix: mix.buffer }, transfer = [mix.buffer];
+    if (this.tracks) {
+      const tracks = this.tracks.slice(0, this.length * 2);
+      message.pistes = tracks.buffer; transfer.push(tracks.buffer);
+    }
     this.length = 0;
-    this.port.postMessage(chunk.buffer, [chunk.buffer]);
+    this.port.postMessage(message, transfer);
   }
 
   process(inputs) {
@@ -27,8 +36,11 @@ class Pcm16k extends AudioWorkletProcessor {
     for (let i = 0; i < frames; i += 1) {
       let value = 0;
       for (const channel of channels) value += channel[i];
-      value = Math.max(-1, Math.min(1, value / channels.length));
-      this.buffer[this.length++] = value < 0 ? value * 0x8000 : value * 0x7fff;
+      if (this.tracks) {
+        this.tracks[2 * this.length] = pcm(channels[0][i]);
+        this.tracks[2 * this.length + 1] = pcm(channels[1] ? channels[1][i] : 0);
+      }
+      this.buffer[this.length++] = pcm(value);
       if (this.length === this.buffer.length) this.flush();
     }
     return true;

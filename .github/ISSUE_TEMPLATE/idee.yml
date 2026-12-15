@@ -1,0 +1,19 @@
+name: Une idée
+description: Une fonction qui manque, une gêne, une amélioration (reprise du texte, exports, ergonomie…).
+labels: [idée]
+body:
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Ce que vous voulez faire
+      description: La situation réelle (un entretien, un cours, un mémoire…) et ce qui vous en empêche aujourd’hui.
+    validations:
+      required: true
+  - type: textarea
+    id: proposition
+    attributes:
+      label: Ce que vous proposez
+      description: Facultatif.
+  - type: markdown
+    attributes:
+      value: "L’app reste locale, sans compte ni envoi : une idée qui ferait sortir du son ou du texte de l’ordinateur n’entrera pas."

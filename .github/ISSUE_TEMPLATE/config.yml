@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Une faille de sécurité
+    url: https://github.com/NicolasNaiditch/expect-transcription/blob/main/SECURITY.md
+    about: Ne la décrivez pas dans un ticket public ; la marche à suivre est ici.

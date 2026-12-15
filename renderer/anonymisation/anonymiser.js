@@ -9,6 +9,7 @@
 // être un prénom courant, ou qui est aussi un mot des lexiques (une ville, un hôpital) sans indice de
 // personne autour, reste visible ; une personne se reconnaît aussi par ce qu'on dit d'elle.
 import { lexiques } from './lexiques.js';
+import { turnsOf } from '../locuteurs.js';
 
 export const LIBELLES = { personne: 'PERSONNE', lieu: 'LIEU', nom: 'NOM', courriel: 'COURRIEL', lien: 'LIEN', telephone: 'TÉLÉPHONE', numero: 'NUMÉRO', adresse: 'ADRESSE', code_postal: 'CODE POSTAL', date: 'DATE' };
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -79,6 +80,43 @@ function dateGeneralisee(match) {
   return `${match[2].toLowerCase()} ${match[3]}`;
 }
 
+// Motifs cherchés sur le tour de parole entier, tel que l'exportent le TXT et le Word (turnsOf) : un numéro
+// coupé par une pause (« 06 12 » | « 34 56 78 ») est masqué d'un seul tenant. Chaque prise revient à ses
+// segments par position ; le premier morceau porte le repère, les suivants disparaissent avec lui.
+function motifsParTour(segments) {
+  const parSegment = segments.map(() => []);
+  for (const turn of turnsOf(segments)) {
+    let joined = '';
+    const places = turn.indices.map(index => {
+      const text = String(segments[index].texte ?? '');
+      if (joined && !/\s$/.test(joined) && !/^\s/.test(text)) joined += ' ';
+      const from = joined.length; joined += text;
+      return { index, from, to: joined.length };
+    });
+    const prises = [];
+    const libre = (start, end) => prises.every(prise => end <= prise.start || start >= prise.end);
+    for (const [categorie, regex] of MOTIFS) {
+      for (const match of joined.matchAll(regex)) {
+        const start = match.index, end = start + match[0].length;
+        if (!libre(start, end)) continue;
+        prises.push({ start, end });
+        let tete = null;
+        for (const place of places) {
+          let from = Math.max(start, place.from) - place.from, to = Math.min(end, place.to) - place.from;
+          const text = String(segments[place.index].texte ?? '');
+          while (from < to && /\s/.test(text[from])) from += 1;
+          while (to > from && /\s/.test(text[to - 1])) to -= 1;
+          if (from >= to) continue;
+          const span = { start: from, end: to, categorie, forme: match[0], remplacement: categorie === 'date' ? dateGeneralisee(match) : null };
+          if (tete) span.suite = tete; else tete = span;
+          parSegment[place.index].push(span);
+        }
+      }
+    }
+  }
+  return parSegment;
+}
+
 // L'élision est un mot à part : « d'Amiens » donne « d' » puis « Amiens ».
 const MOT = /[dlnjcsmt]['’](?=\p{L})|qu['’](?=\p{L})|[\p{L}][\p{L}'’\-]*|\d+|\S/giu;
 const FINS = new Set(['.', '?', '!', '…', ':', '«', '"', '“']);
@@ -107,16 +145,10 @@ export function anonymiser(segments) {
   };
 
   let phraseOuverte = true;
-  const premier = segments.map(segment => {
-    const text = segment.texte, spans = [];
+  const motifs = motifsParTour(segments);
+  const premier = segments.map((segment, position) => {
+    const text = segment.texte, spans = motifs[position];
     const libre = (start, end) => spans.every(span => end <= span.start || start >= span.end);
-    for (const [categorie, regex] of MOTIFS) {
-      for (const match of text.matchAll(regex)) {
-        const start = match.index, end = start + match[0].length;
-        if (!libre(start, end)) continue;
-        spans.push({ start, end, categorie, forme: match[0], remplacement: categorie === 'date' ? dateGeneralisee(match) : null });
-      }
-    }
     const tokens = [...text.matchAll(MOT)].map(match => ({ word: match[0], start: match.index, end: match.index + match[0].length }));
     for (let index = 0; index < tokens.length; index += 1) {
       const token = tokens[index];
@@ -164,7 +196,7 @@ export function anonymiser(segments) {
   // Numérotation dans l'ordre du texte, puis chaque forme masquée l'est partout, même en début de phrase.
   for (const item of premier) {
     for (const span of item.spans.sort((a, b) => a.start - b.start)) {
-      if (span.categorie === 'date') continue;
+      if (span.categorie === 'date' || span.suite) continue;
       // Un mot seul déjà masqué garde sa catégorie : « DUPONT » après « Madame DUPONT » reste une personne.
       const known = plier(span.forme).split(' ').length === 1 && ['personne', 'lieu', 'nom'].includes(span.categorie) ? mots.get(plier(span.forme)) : null;
       if (known) span.categorie = known.categorie;
@@ -186,6 +218,8 @@ export function anonymiser(segments) {
     let at = 0;
     for (const span of spans.sort((a, b) => a.start - b.start)) {
       if (span.start > at) morceaux.push({ texte: text.slice(at, span.start) });
+      // Suite d'un numéro commencé au passage précédent : masquée sans second repère.
+      if (span.suite) { at = span.end; continue; }
       const remplacement = span.remplacement ?? `[${LIBELLES[span.categorie]} ${span.n}]`;
       morceaux.push({ texte: remplacement, masque: span.categorie });
       occurrences[span.categorie] = (occurrences[span.categorie] || 0) + 1;

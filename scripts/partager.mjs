@@ -11,25 +11,28 @@ import path from 'node:path';
 const app = path.resolve(import.meta.dirname, '..');
 const web = path.resolve(app, '..', '..', 'web');
 const target = path.join(app, 'renderer', 'partage');
-const FILES = ['foundation.css', 'theme.css', 'assets/expectpatient-mark.svg'];
+const FILES = ['audio-output.js', 'speaker-editor.js', 'speaker-editor.css', 'foundation.css', 'theme.css', 'assets/expectpatient-mark.svg']
+  .map(name => ({ name, source: path.join(web, name), destination: path.join(target, name) }));
+FILES.push({ name: 'main/attribution.json', source: path.resolve(web, '../config/diarization.json'), destination: path.join(app, 'main/attribution.json') });
+FILES.push({ name: 'tests/fixtures/speaker-attribution.json', source: path.resolve(web, '../tests/fixtures/speaker-attribution.json'), destination: path.join(app, 'tests/fixtures/speaker-attribution.json') });
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 
 if (!fs.existsSync(web)) {
   const receipt = JSON.parse(fs.readFileSync(path.join(target, 'partage.json'), 'utf8'));
-  const differ = FILES.filter(name => !fs.existsSync(path.join(target, name)) || hash(path.join(target, name)) !== receipt.fichiers[name]);
-  if (differ.length) { console.error('Copies modifiées depuis leur relevé :', differ.join(', ')); process.exit(1); }
+  const differ = FILES.filter(file => !fs.existsSync(file.destination) || hash(file.destination) !== receipt.fichiers[file.name]);
+  if (differ.length) { console.error('Copies modifiées depuis leur relevé :', differ.map(f=>f.name).join(', ')); process.exit(1); }
   console.log('Source web/ absente : copie présente gardée, conforme à partage.json.');
 } else if (process.argv.includes('--verifier')) {
-  const differ = FILES.filter(name => !fs.existsSync(path.join(target, name)) || hash(path.join(target, name)) !== hash(path.join(web, name)));
-  if (differ.length) { console.error('Copies à reprendre depuis web/ :', differ.join(', ')); process.exit(1); }
+  const differ = FILES.filter(file => !fs.existsSync(file.destination) || hash(file.destination) !== hash(file.source));
+  if (differ.length) { console.error('Copies à reprendre depuis leurs sources :', differ.map(f=>f.name).join(', ')); process.exit(1); }
   console.log('Base commune identique à web/ :', FILES.length, 'fichiers.');
 } else {
   const receipt = { source: 'web/ de l’assistant de réunion', fichiers: {} };
-  for (const name of FILES) {
-    fs.mkdirSync(path.dirname(path.join(target, name)), { recursive: true });
-    fs.copyFileSync(path.join(web, name), path.join(target, name));
-    receipt.fichiers[name] = hash(path.join(web, name));
+  for (const file of FILES) {
+    fs.mkdirSync(path.dirname(file.destination), { recursive: true });
+    fs.copyFileSync(file.source, file.destination);
+    receipt.fichiers[file.name] = hash(file.source);
   }
   fs.writeFileSync(path.join(target, 'partage.json'), JSON.stringify(receipt, null, 2) + '\n');
-  console.log('Base commune copiée :', FILES.join(', '));
+  console.log('Base commune copiée :', FILES.map(f=>f.name).join(', '));
 }

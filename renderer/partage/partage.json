@@ -1,8 +1,13 @@
 {
   "source": "web/ de l’assistant de réunion",
   "fichiers": {
+    "audio-output.js": "f579b66621c77c5b26e0eb8986d40412731ae2a466309bb2c37950c3d6119dc3",
+    "speaker-editor.js": "96dedee6fb6df9b148214c20cdf42ffcef87430b2bf1e9728c996c37b212ffc2",
+    "speaker-editor.css": "1015056c605674380ac1097981158d14c79263a56697c6420b41e4f15e945221",
     "foundation.css": "2795168cc98eb71cc32db3f8d6197ecdc82af7d6119e4fd3e1b5be184ae89220",
     "theme.css": "8412f4b06e1c9cedcd6e336f2afa2916f7725d4d50273c9b6971f14d017da51d",
-    "assets/expectpatient-mark.svg": "cb7038713458c7136190aebea990459c809deb9b23163ac1ef82258306511f5d"
+    "assets/expectpatient-mark.svg": "cb7038713458c7136190aebea990459c809deb9b23163ac1ef82258306511f5d",
+    "main/attribution.json": "e538a96d98f899469f5fa789d6bf131ecb6e0b3db50f3b3c2af2738debb4a155",
+    "tests/fixtures/speaker-attribution.json": "eca72bc3b0b669a4daac003e496fad60bb57cf36be552445e7e132c07741dd7f"
   }
 }

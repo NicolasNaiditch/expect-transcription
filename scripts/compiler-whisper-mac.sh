@@ -1,8 +1,9 @@
 #!/bin/zsh
-# Compile whisper-cli (whisper.cpp v1.9.5) pour Mac Apple Silicon, Metal embarqué, sans bibliothèque partagée.
+# Compile whisper-cli et whisper-vad-speech-segments (whisper.cpp v1.9.5) pour Mac Apple Silicon, Metal embarqué,
+# sans bibliothèque partagée. Les deux sont obligatoires : l'empreinte de toute transcription lit le détecteur de parole.
 # Les sources viennent de l'étiquette officielle v1.9.5 ; la version lue dans CMakeLists.txt est contrôlée.
 #   scripts/compiler-whisper-mac.sh <whisper.cpp-1.9.5.tar.gz> [cmake] [dossier de sortie]
-# Ensuite : node scripts/preparer-moteur.mjs --mac <dossier de sortie>/bin
+# Ensuite : node scripts/preparer-moteur.mjs --mac <dossier de sortie>/bin --vad-mac <dossier de sortie>/bin
 set -euo pipefail
 here="${0:A:h}"
 archive="$1"; cmake="${2:-cmake}"
@@ -22,8 +23,10 @@ version=$(sed -nE 's/^set\(WHISPER_VERSION_(MAJOR|MINOR|PATCH) ([0-9]+)\)/\2/p' 
 "$cmake" -S "$work" -B "$work/build" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
   -DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF \
   -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
-"$cmake" --build "$work/build" --config Release --target whisper-cli -j 8
-cp "$work/build/bin/whisper-cli" "$out/bin/whisper-cli"
-codesign --force --sign - "$out/bin/whisper-cli"
-otool -L "$out/bin/whisper-cli"
-print "whisper-cli prêt : $out/bin/whisper-cli"
+"$cmake" --build "$work/build" --config Release --target whisper-cli whisper-vad-speech-segments -j 8
+for tool in whisper-cli whisper-vad-speech-segments; do
+  cp "$work/build/bin/$tool" "$out/bin/$tool"
+  codesign --force --sign - "$out/bin/$tool"
+  otool -L "$out/bin/$tool"
+  print "$tool prêt : $out/bin/$tool"
+done

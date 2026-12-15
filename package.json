@@ -1,7 +1,7 @@
 {
   "name": "expect-transcription",
   "productName": "Expect Transcription",
-  "version": "0.2.1",
+  "version": "0.3.6",
   "description": "Enregistrer le son d'un cours ou d'une réunion, ou déposer un fichier, puis le transcrire sur l'ordinateur. Version grand public de l'assistant de réunion ExpectPatient.",
   "author": "ExpectPatient",
   "license": "MIT",
@@ -9,7 +9,7 @@
   "main": "main/main.js",
   "scripts": {
     "partager": "node scripts/partager.mjs",
-    "verifier": "node scripts/partager.mjs && node --test tests/principal.test.cjs tests/anonymisation.test.mjs",
+    "verifier": "node scripts/partager.mjs --verifier && node --test tests/principal.test.cjs tests/anonymisation.test.mjs tests/transcriber.test.cjs tests/conversion.test.mjs tests/locuteurs.test.cjs tests/word.test.mjs tests/speaker-edits.test.cjs tests/transcription-pipeline.test.cjs tests/word-timing.test.cjs tests/speech-windows.test.cjs tests/transcriber-windows.test.cjs tests/echo-mode.test.mjs tests/etudiants.test.cjs tests/nombre-de-voix.test.cjs",
     "demarrer": "node scripts/partager.mjs && electron .",
     "paquet:mac": "node scripts/partager.mjs && electron-builder --mac --arm64",
     "paquet:windows": "node scripts/partager.mjs && electron-builder --win --x64",
@@ -35,6 +35,7 @@
     "asar": true,
     "mac": {
       "category": "public.app-category.productivity",
+      "minimumSystemVersion": "14.2",
       "target": [
         "dmg"
       ],
@@ -50,7 +51,7 @@
       "extendInfo": {
         "NSMicrophoneUsageDescription": "Expect Transcription enregistre votre micro quand vous l’activez.",
         "NSAudioCaptureUsageDescription": "Expect Transcription enregistre le son de l’ordinateur (visio, vidéo, cours en ligne) quand vous l’activez.",
-        "NSScreenCaptureUsageDescription": "Expect Transcription enregistre le son de l’ordinateur, et l’écran ou la fenêtre si vous gardez l’image."
+        "NSScreenCaptureUsageDescription": "Cette autorisation permet de capter le son de l’ordinateur. Seul le son est enregistré."
       },
       "icon": "build/icon.png",
       "artifactName": "Expect-Transcription-${version}-Mac-Apple-Silicon.${ext}"
@@ -70,7 +71,7 @@
           "to": "bin"
         }
       ],
-      "icon": "build/icon-windows.png",
+      "icon": "build/icon.ico",
       "artifactName": "Expect-Transcription-${version}-Windows-installation.${ext}",
       "signExecutable": false
     },
@@ -79,6 +80,9 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
       "installerLanguages": [
         "fr_FR"
       ],

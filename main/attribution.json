@@ -1,0 +1,9 @@
+{
+  "threshold": 0.5,
+  "min_duration": 0.2,
+  "merge_gap": 0.1,
+  "word_pause_split_s": 1.0,
+  "word_boundary_tolerance_s": 0.15,
+  "max_turn_seconds": 45,
+  "scope": "Détection de voix anonymes, jusqu’à 8 intervenants ; noms affectés manuellement. Résultats à relire, chevauchements non attribués automatiquement."
+}

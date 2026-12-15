@@ -12,7 +12,7 @@ export async function renderList() {
   main.innerHTML = `
   <div class="page-head"><p class="kicker">Vos fichiers</p><h1>Mes enregistrements.</h1>
     ${infos.synchro ? `<p class="alert warn">Votre dossier Documents semble synchronisé avec ${escape(infos.synchro)} : vos enregistrements et leurs textes y sont envoyés. Pour les garder sur cet ordinateur seulement, désactivez la synchronisation de Documents dans ${escape(infos.synchro)}.</p>` : ''}
-    <p class="lead">Chaque enregistrement est un dossier dans <span class="path">${escape(infos.bibliotheque)}</span> : le son, l’image si vous l’avez gardée, et le texte quand il est prêt.</p>
+    <p class="lead">Chaque enregistrement est un dossier dans <span class="path">${escape(infos.bibliotheque)}</span> : le son, et le texte quand il est prêt.</p>
     <div class="buttons"><a class="btn btn-primary" href="#/enregistrer">Nouvel enregistrement</a><a class="btn btn-secondary" href="#/fichier">Déposer un fichier</a><button class="text-button" id="open-folder" type="button">Ouvrir le dossier</button></div></div>
   ${items.length ? `<div class="toolbar">
     <div class="toolbar-search"><label class="field-label" for="search">Chercher dans les titres et dans les textes</label><input id="search" type="search" value="${escape(state.query)}" placeholder="Un mot, un nom, une date…"></div>

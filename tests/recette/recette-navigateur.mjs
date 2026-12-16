@@ -1,9 +1,9 @@
 import {createRequire} from 'node:module';
 import { verifierCorrections } from './lecture-corrections.mjs';
-const speakerEdits=createRequire(import.meta.url)('../main/speaker-edits.js');
-// Recette de l'interface d'Expect Transcription dans Chromium, avec l'API simulée (tests/mock-api.js).
-//   node tests/recette-navigateur.mjs --serve            sert l'interface fictive sur 127.0.0.1:8797
-//   node tests/recette-navigateur.mjs --out <dossier> --audio <WAV fictif> [--webm <WEBM fictif de 30 s>]
+const speakerEdits=createRequire(import.meta.url)('../../main/speaker-edits.js');
+// Recette de l'interface d'Expect Transcription dans Chromium, avec l'API simulée (tests/recette/mock-api.js).
+//   node tests/recette/recette-navigateur.mjs --serve            sert l'interface fictive sur 127.0.0.1:8797
+//   node tests/recette/recette-navigateur.mjs --out <dossier> --audio <WAV fictif> [--webm <WEBM fictif de 30 s>]
 //                                                       parcours, captures 390/1280 clair/sombre, assertions
 // Demande playwright-core (npm i -D playwright-core, ou PLAYWRIGHT_CORE=<chemin de son index.mjs>).
 // Angle mort : ni Electron, ni capture réelle, ni autorisations système, ni moteur de transcription.
@@ -12,7 +12,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
-const app = path.resolve(import.meta.dirname, '..');
+const app = path.resolve(import.meta.dirname, '..', '..');
 const renderer = path.join(app, 'renderer');
 const PORT = Number(process.env.EXPECT_RECETTE_PORT || 8797), BASE = `http://127.0.0.1:${PORT}`;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.wav': 'audio/wav', '.json': 'application/json' };
@@ -28,7 +28,7 @@ function serve() {
         for await (const chunk of request) { body += chunk; if (body.length > 2e6) throw Error('Trop long'); }
         const {value, command, correction, edits, visible} = JSON.parse(body);
         const result = command ? speakerEdits.edit(value, command) : speakerEdits.project(value);
-        const textEdits = createRequire(import.meta.url)('../main/text-edits.js');
+        const textEdits = createRequire(import.meta.url)('../../main/text-edits.js');
         const next = correction ? textEdits.change(result.segments, edits, correction) : edits;
         const reading = speakerEdits.reading(textEdits.apply(result, next), visible !== false);
         response.writeHead(200, {'Content-Type':'application/json'});
@@ -41,7 +41,7 @@ function serve() {
     if (url.pathname === '/__mock.js') {
       const models = JSON.parse(fs.readFileSync(path.join(app,'modeles.json'),'utf8')).modeles;
       response.writeHead(200, {'Content-Type':'text/javascript'});
-      return response.end('window.__catalogueEtudiant = '+JSON.stringify(models)+';\n'+fs.readFileSync(path.join(app,'tests','mock-api.js'),'utf8'));
+      return response.end('window.__catalogueEtudiant = '+JSON.stringify(models)+';\n'+fs.readFileSync(path.join(app,'tests','recette','mock-api.js'),'utf8'));
     }
     if (url.pathname === '/__fixture/cours.wav') return send(response, fixture, request.headers.range);
     const file = path.normalize(path.join(renderer, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname)));
@@ -106,7 +106,7 @@ function send(response, file, range) {
 
 if (args.includes('--serve')) { serve(); console.log(`Interface fictive : ${BASE}/?scenario=`); }
 else {
-  const out = path.resolve(get('out', path.join(app, '..', '..', 'output', 'grand-public-recette')));
+  const out = path.resolve(get('out', path.join(app, '.build', 'recette-navigateur')));
   fs.mkdirSync(out, { recursive: true });
   const server = serve();
   const { chromium } = await import(process.env.PLAYWRIGHT_CORE || 'playwright-core');

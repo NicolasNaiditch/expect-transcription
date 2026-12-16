@@ -2,16 +2,17 @@
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import fs from 'node:fs/promises';
+import {existsSync} from 'node:fs';
 import path from 'node:path';
 const arg = name => process.argv[process.argv.indexOf('--'+name)+1];
-const current = path.resolve(import.meta.dirname,'..');
+const current = path.resolve(import.meta.dirname,'..','..');
 const old = path.resolve(arg('temoin')), fixture = path.resolve(arg('audio')), out = path.resolve(arg('out'));
 const {chromium}=await import(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const browser=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
 const report={};
 
 async function inspect(app) {
-  const running=spawn(process.execPath,[path.join(app,'tests/recette-navigateur.mjs'),'--serve','--audio',fixture],{
+  const running=spawn(process.execPath,[[path.join(app,'tests/recette/recette-navigateur.mjs'),path.join(app,'tests/recette-navigateur.mjs')].find(file=>existsSync(file)),'--serve','--audio',fixture],{
     env:{...process.env,EXPECT_RECETTE_PORT:'8797'},stdio:['ignore','pipe','pipe']
   });
   const context=await browser.newContext({viewport:{width:390,height:844},colorScheme:'light'});

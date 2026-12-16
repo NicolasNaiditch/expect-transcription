@@ -336,9 +336,10 @@ test('le moteur Mac se prépare avec le détecteur de parole, et un binaire requ
   const script = read('scripts/compiler-whisper-mac.sh');
   assert.match(script, /--target whisper-cli whisper-vad-speech-segments/);
   assert.match(script, /for tool in whisper-cli whisper-vad-speech-segments/);
-  // Dans l'assistant : la notice publique (depot-public) et celle de l'édition ; dans le dépôt public : son README.
-  const notices = ['../depot-public/README.md', '../README.md', 'README.md'].filter(notice => fs.existsSync(path.join(app, notice)));
-  assert.ok(notices.length, 'aucune notice de construction');
+  // La notice de construction Mac : docs/construire-mac.md dans le dépôt (README dans les anciennes copies).
+  const notices = ['docs/construire-mac.md', 'README.md', '../depot-public/README.md', '../README.md']
+    .filter(notice => fs.existsSync(path.join(app, notice)) && /preparer-moteur\.mjs --mac/.test(read(notice)));
+  assert.ok(notices.length, 'aucune notice de construction Mac');
   for (const notice of notices) {
     const commands = read(notice).replace(/\\\n\s*/g, ' ').split('\n').filter(line => /preparer-moteur\.mjs --mac/.test(line));
     assert.ok(commands.length, notice);

@@ -41,7 +41,8 @@ async function archive(wav, target, channels) {
     const manifest = { ...measured.result(), format: 'wav-pcm16-gzip', rate: 16000, channels,
       order: channels === 2 ? ['ordinateur', 'micro'] : ['mix'], duration: (fs.statSync(wav).size - 44) / (32000 * channels) };
     await inspect(temporary, manifest);
-    const handle = fs.openSync(temporary, 'r'); try { fs.fsyncSync(handle); } finally { fs.closeSync(handle); }
+    // Ouvert en écriture : Windows refuse de forcer sur le disque un fichier ouvert en lecture seule (EPERM).
+    const handle = fs.openSync(temporary, 'r+'); try { fs.fsyncSync(handle); } finally { fs.closeSync(handle); }
     fs.renameSync(temporary, target);
     return manifest;
   } finally { fs.rmSync(temporary, { force: true }); }

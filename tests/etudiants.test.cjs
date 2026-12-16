@@ -220,7 +220,7 @@ test('les deux fins de saisie rangent le son et demandent automatiquement son te
   const handlers=new Map(), listeners=new Map(), published=[];
   const noop=()=>{};
   const contents={setWebRTCIPHandlingPolicy:noop,setWindowOpenHandler:noop,on:noop,send:(channel,body)=>published.push({channel,...body})};
-  Object.assign(electron.app,{on:noop,requestSingleInstanceLock:()=>true,whenReady:()=>Promise.resolve()});
+  Object.assign(electron.app,{on:noop,requestSingleInstanceLock:()=>true,whenReady:()=>Promise.resolve(),setAppUserModelId:noop});
   Object.assign(electron,{
     BrowserWindow:class {constructor(){this.webContents=contents;} once(){} on(){} loadURL(){} isDestroyed(){return false;}},
     protocol:{registerSchemesAsPrivileged:noop,handle:noop},
@@ -328,7 +328,7 @@ test('les deux fins de saisie rangent le son et demandent automatiquement son te
 // et la préparation s'arrête en erreur s'il manque un binaire requis. Rien n'est compilé ni téléchargé ici.
 test('le moteur Mac se prépare avec le détecteur de parole, et un binaire requis absent arrête la préparation', async t => {
   const read = file => fs.readFileSync(path.join(app, file), 'utf8');
-  const { REQUIS } = await import(path.join(app, 'scripts', 'binaires-requis.mjs'));
+  const { REQUIS } = await import(require('node:url').pathToFileURL(path.join(app, 'scripts', 'binaires-requis.mjs')).href);
   // Les noms requis sont ceux que cherchent le décodeur, le détecteur de parole et le repérage des voix.
   for (const name of REQUIS.mac.filter(name => !name.endsWith('.dylib'))) {
     assert.ok(read('main/transcriber.js').includes(`'${name}'`) || read('main/diarizer.js').includes(`'${name}'`), name);

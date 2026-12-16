@@ -246,10 +246,11 @@ test('téléchargement : reprise par plages d’octets, empreinte vérifiée, fi
   assert.deepEqual(await models.vadPath(), { chemin: null, ecarte: true });
   assert.equal((await models.status()).detection_parole.installe, false);
   // Une empreinte attendue différente : le fichier reçu est écarté, rien n'est installé.
-  const precis = models.catalog.modeles.find(model => model.id === 'precis');
-  Object.assign(precis, { url, octets: payload.length, sha256: '0'.repeat(64), fichier: 'precis-test.bin' });
-  await assert.rejects(models.download('precis', () => {}), /ne correspond pas/);
-  assert.ok(!fs.existsSync(path.join(folder, 'precis-test.bin')) && !fs.existsSync(path.join(folder, 'precis-test.bin.part')));
+  // Léger, proposé partout : Précis est refusé d'avance sur un ordinateur sans puce Apple (Windows de GitHub).
+  const leger = models.catalog.modeles.find(model => model.id === 'leger');
+  Object.assign(leger, { url, octets: payload.length, sha256: '0'.repeat(64), fichier: 'leger-test.bin' });
+  await assert.rejects(models.download('leger', () => {}), /ne correspond pas/);
+  assert.ok(!fs.existsSync(path.join(folder, 'leger-test.bin')) && !fs.existsSync(path.join(folder, 'leger-test.bin.part')));
   } finally { server.close(); }
 });
 

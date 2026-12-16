@@ -1,0 +1,7 @@
+# Fins de ligne identiques sur Mac et Windows : la base commune (renderer/partage/) est contrôlée par empreintes,
+# et une conversion en CRLF au téléchargement sous Windows la ferait passer pour modifiée.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+*.wav binary

@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import assert from 'node:assert/strict';
 
-const app = path.resolve(import.meta.dirname, '..');
+const app = path.resolve(import.meta.dirname, '..', '..');
 const { values } = parseArgs({options: Object.fromEntries(['donnees','out','scene','modeles'].map(key => [key,{type:'string'}]))});
 const data = path.resolve(values.donnees), out = path.resolve(values.out);
 const scene = path.resolve(values.scene), ref = JSON.parse(fs.readFileSync(path.join(scene,'reference.json')));

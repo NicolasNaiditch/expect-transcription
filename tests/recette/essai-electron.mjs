@@ -2,7 +2,7 @@
 // et sans réseau : reprise de la bibliothèque et des modèles de la version 0.1 (Transcrire), lecture par
 // media://, transcription whisper.cpp, texte anonymisé, dépôt d'un M4A (conversion WebCodecs), d'un MP3
 // (lu tel quel par le moteur) et, avec --long, d'une séance de deux heures (temps et mémoire).
-//   node tests/essai-electron.mjs --donnees <dossier neuf> --audio <WAV fictif 16 kHz> --modeles <dossier des ggml vérifiés> --out <dossier> [--long <WAV long>] [--locuteurs <WAV fictif à plusieurs voix>] [--kit-imports <kit de fiabilisation>]
+//   node tests/recette/essai-electron.mjs --donnees <dossier neuf> --audio <WAV fictif 16 kHz> --modeles <dossier des ggml vérifiés> --out <dossier> [--long <WAV long>] [--locuteurs <WAV fictif à plusieurs voix>] [--kit-imports <kit de fiabilisation>]
 // Mac seulement (afconvert, ffmpeg, ffprobe) ; playwright-core comme pour la recette navigateur.
 // Angle mort : ni capture d'écran ou de son (autorisations et vrai bureau), ni paquet signé, ni Windows.
 import { execFileSync } from 'node:child_process';
@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const app = path.resolve(import.meta.dirname, '..');
+const app = path.resolve(import.meta.dirname, '..', '..');
 const args = process.argv.slice(2), get = name => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : null; };
 const data = path.resolve(get('donnees')), out = path.resolve(get('out')), audio = path.resolve(get('audio')), models = path.resolve(get('modeles'));
 const long = get('long') ? path.resolve(get('long')) : null;

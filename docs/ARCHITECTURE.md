@@ -52,6 +52,7 @@ flowchart LR
 | `studio.js`, `media.js`, `pcm-worklet.js`, `ruban.js` | enregistrer : sources, mélange, niveaux |
 | `conversion.js`, `opus-ogg.js` | préparer le son d'un fichier déposé |
 | `locuteurs.js`, `word.js` | noms des voix, export Word |
+| `recherche.js` | chercher dans le texte d'un enregistrement : sans casse ni accents, tours sans résultat repliés, occurrences surlignées (API CSS Custom Highlight, le texte n'est pas réécrit) et comptées |
 | `installation.js`, `presentation.js`, `pages.js` | ce qui manque, première ouverture, pages d'information |
 | `anonymisation/` | l'anonymisation ; `lexiques.js` est généré par `scripts/importer_lexiques.py` |
 | `partage/` | base commune avec l'app de réunion d'ExpectPatient : ne pas modifier ici |

@@ -184,6 +184,15 @@ input[role="switch"]:checked::after { transform: translateX(20px); background: v
 .transcript-tools { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .speaker-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .transcript-tools input { flex: 1 1 220px; }
+/* Recherche dans le texte : le compte s'écrit sous le champ, chaque occurrence est surlignée dans le texte
+   (API CSS Custom Highlight) et soulignée, celle où l'on est plus fort. Mêmes jaunes en clair et en sombre, avec
+   une encre sombre : couleurs écrites en dur, un pseudo-élément de surlignage ne lit pas toujours les jetons.
+   Le soulignement porte le repère sur papier clair, où le jaune seul ne tranche pas assez. */
+.find-status { margin: var(--space-2) 0 0; font-size: var(--fs-200); font-weight: 600; color: var(--ink); }
+.find-status:empty { display: none; }
+.find-status[data-vide="true"] { padding: var(--space-2) var(--space-3); border-left: 3px solid var(--x-reunions-note-ink); background: var(--x-reunions-note); font-weight: 400; }
+::highlight(recherche) { background-color: #ffe680; color: #0f172a; text-decoration: underline 2px #0f172a; }
+::highlight(recherche-courante) { background-color: #ffb833; color: #0f172a; text-decoration: underline 4px #0f172a; }
 .segments { list-style: none; margin: var(--space-4) 0; padding: 0; }
 /* Tours de parole, repris de l'assistant de réunion : pictogramme numéroté de la voix, nom et horaire, puis
    le texte d'un seul tenant, en Georgia. */

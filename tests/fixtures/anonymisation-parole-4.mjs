@@ -11,11 +11,16 @@ export const FUITES = [
   ['nom', 'nom de voix de deux lettres', ['Jo, tu peux répéter ? Oui Jo.'], ['Jo'], { noms: ['Jo'] }],
   ['nom', 'nom de deux lettres repris seul', ['J’ai vu Madame Wu. Wu est très bien.'], ['Wu']],
   ['nom', 'accents décomposés', ['Je m’appelle Stéphane Lefèvre.'], ['phane', 'vre']],
+  // Essai de rendu dans l'app du 23 décembre 2026.
+  ['lieu', 'code postal devant une grande ville', ['J’habite au 12 rue des Lilas à Quimper, 29000 Quimper, depuis dix ans.'], ['29000', 'Lilas']],
   ['lieu', 'code postal repris plus loin', ['J’habite à 43100 Brioude. Dans le 43100 il n’y a plus de médecin.'], ['43100']],
   ['lieu', '« saint- » à trois éléments, en minuscules', ['j’ai grandi près de saint-jean-de-luz'], ['saint-jean-de-luz']]
 ];
 
 export const GARDES = [
+  // Un nombre rond devant un mot courant à majuscule n'est pas un code postal.
+  'Il y a 20000 Français concernés.',
+  'J’ai payé 15000 Euros.',
   // Le point après une civilité dite en entier finit la phrase.
   'Bonjour madame. Vous allez bien ?',
   'Oui docteur. Franchement, je ne sais pas. Mais franchement, ça va mieux.',

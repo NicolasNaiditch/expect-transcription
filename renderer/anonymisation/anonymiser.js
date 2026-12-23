@@ -23,6 +23,7 @@ import { lexiques } from './lexiques.js';
 import { PRENOMS, PRENOMS_AMBIGUS, NOMS, MOTS_AMBIGUS } from './noms.js';
 import { COURANTS, GRANDS_LIEUX, EXPRESSIONS } from './sante.js';
 
+export const SUITE = '[…]';
 export const LIBELLES = { personne: 'PERSONNE', lieu: 'LIEU', nom: 'NOM', courriel: 'COURRIEL', lien: 'LIEN', telephone: 'TÉLÉPHONE', numero: 'NUMÉRO', adresse: 'ADRESSE', code_postal: 'CODE POSTAL', date: 'DATE' };
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
@@ -67,6 +68,8 @@ const ROLES = set(`patient patiente medecin docteur docteure enqueteur enquetric
 const NOMBRES = 'z[ée]ro|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|septante|octante|huitante|nonante|cents?|mille';
 const MOTS_NOMBRES = set('zero un une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize vingt vingts trente quarante cinquante soixante cent cents mille');
 const GARDES = new Set(Object.values(lexiques).flat());
+// Les grandes villes restent lisibles, mais un code postal devant l'une d'elles reste un code postal.
+const VILLES = new Set(lexiques.lieux_non_reidentifiants || []);
 
 function garder(words) {
   const whole = plier(words.join(' '));
@@ -365,9 +368,10 @@ const MOTIFS = [
   ['code_postal', /(?<![\p{L}\d])\d{5}(?![\p{L}\d])/gu,
     (match, joined, debuts) => {
       if (/code postal[^.?!]{0,25}$/i.test(avant(joined, match.index, 45))) return true;
-      // Suivi d'un nom à majuscule dans le même passage : « 43100 Brioude ». Pas d'un sigle ni d'un début de phrase.
+      // Suivi d'un nom à majuscule dans le même passage : « 43100 Brioude », « 29000 Quimper ». Pas d'un sigle, d'un
+      // début de phrase ni d'un mot courant (« 15000 Français »).
       const suite = /^(\s+)(\p{Lu}\p{Ll}[\p{L}-]*)/u.exec(joined.slice(match.index + 5, match.index + 40));
-      if (!suite || OUVERTURES.has(plier(suite[2])) || garder([suite[2]])) return false;
+      if (!suite || OUVERTURES.has(plier(suite[2])) || (garder([suite[2]]) && !VILLES.has(plier(suite[2])))) return false;
       for (let at = match.index + 5; at <= match.index + 5 + suite[1].length; at += 1) if (debuts.has(at)) return false;
       return true;
     }]
@@ -640,8 +644,10 @@ export function anonymiser(passages, options) {
   const segments = Array.isArray(passages) ? passages : [], voix = Array.isArray(options?.noms) ? options.noms : [];
   const numeros = new Map(), compteurs = {}, formes = new Map(), mots = new Map();
   const propre = categorie => ['personne', 'lieu', 'nom'].includes(categorie);
+  // Un numéro redit se reconnaît à ses chiffres ou à ses mots, quelle que soit la ponctuation qui les sépare.
+  const sansPonctuation = forme => { const mots = plier(forme).replace(/[^a-z0-9]+/g, ' ').trim(); return /[a-z]/.test(mots) ? mots : mots.replace(/ /g, ''); };
   const numero = (categorie, forme) => {
-    const key = `${categorie}|${plier(forme)}`;
+    const key = `${categorie}|${propre(categorie) ? plier(forme) : sansPonctuation(forme)}`;
     if (!numeros.has(key)) {
       // « Dupont » seul après « Marie Dupont » : même personne, même numéro.
       const linked = plier(forme).split(' ').length === 1 ? mots.get(plier(forme)) : null;
@@ -713,7 +719,9 @@ export function anonymiser(passages, options) {
   for (const prise of prises) if (prise.remplacement === null) prise.rang = ordre.get(`${prise.categorie}|${prise.n}`);
 
   // Chaque prise revient à ses passages par position : le premier morceau porte le repère, les suivants
-  // disparaissent avec lui (un numéro fini au passage suivant est masqué sans second repère).
+  // disparaissent avec lui (un numéro fini au passage suivant est masqué sans second repère). Quand la suite
+  // ouvre le tour d'une autre voix, ou prend tout un passage, un « […] » qui ne compte pas en tient la place :
+  // sans lui le tour commencerait par « , oui. » ou ressortirait vide.
   const parSegment = segments.map(() => []);
   let depuis = 0;
   for (const prise of prises) {
@@ -739,8 +747,12 @@ export function anonymiser(passages, options) {
     for (const span of parSegment[position]) {
       if (span.start > at) morceaux.push({ texte: text.slice(at, span.start) });
       at = span.end;
-      if (span.suite) continue;
       const { categorie, rang: n, remplacement } = span.prise;
+      if (span.suite) {
+        const entier = span.start === 0 && span.end === text.length, autreVoix = position > 0 && segment?.locuteur !== segments[position - 1]?.locuteur;
+        if (entier || (autreVoix && !text.slice(0, span.start).trim())) morceaux.push({ texte: SUITE, masque: categorie, suite: true });
+        continue;
+      }
       morceaux.push({ texte: remplacement ?? `[${LIBELLES[categorie]} ${n}]`, masque: categorie });
       occurrences[categorie] = (occurrences[categorie] || 0) + 1;
     }

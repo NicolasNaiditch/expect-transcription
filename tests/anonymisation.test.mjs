@@ -113,5 +113,7 @@ test('un numéro coupé par une pause reste masqué dans le tour de parole', asy
   // (audit du 20 décembre : cet essai acceptait jusque-là que rien ne soit masqué).
   const deux = anonymiser(segments.map((segment, i) => ({ ...segment, locuteur: i ? 'm2' : 'm1' })));
   assert.equal(deux.total, 1);
-  assert.deepEqual(deux.segments.map(segment => segment.texte), ['Mon numéro est le [TÉLÉPHONE 1]', ' merci']);
+  // La fin du numéro ouvre le tour de l'autre voix : un « […] » en tient la place, sans second repère ni décompte.
+  assert.deepEqual(deux.segments.map(segment => segment.texte), ['Mon numéro est le [TÉLÉPHONE 1]', '[…] merci']);
+  assert.deepEqual(deux.segments[1].morceaux[0], { texte: '[…]', masque: 'telephone', suite: true });
 });

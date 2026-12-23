@@ -109,7 +109,9 @@ test('un numéro coupé par une pause reste masqué dans le tour de parole', asy
   for (const digits of ['34 56 78', '06 12']) assert.ok(!txt.includes(digits));
   const docx = Buffer.from(transcriptWord({ segments: result.segments, anonyme: true })).toString('utf8');
   assert.ok(docx.includes('[TÉLÉPHONE 1] merci') && !docx.includes('34 56 78') && !docx.includes('06 12'));
-  // Deux voix différentes ne se rassemblent pas : rien n'est masqué à cheval sur elles.
+  // Un numéro fini par une autre voix reste un numéro : il se cherche sur le fil entier, pas tour par tour
+  // (audit du 20 décembre : cet essai acceptait jusque-là que rien ne soit masqué).
   const deux = anonymiser(segments.map((segment, i) => ({ ...segment, locuteur: i ? 'm2' : 'm1' })));
-  assert.equal(deux.total, 0);
+  assert.equal(deux.total, 1);
+  assert.deepEqual(deux.segments.map(segment => segment.texte), ['Mon numéro est le [TÉLÉPHONE 1]', ' merci']);
 });

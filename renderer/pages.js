@@ -90,8 +90,8 @@ export async function renderMentions(main, anchor) {
     <section class="reading-block" id="anonymisation">
       <p class="section-label">Anonymisation</p>
       <h2>Un réglage large, sans relecture.</h2>
-      <p>Le texte anonymisé remplace les noms de personnes, de lieux et les autres noms propres, les courriels, liens, numéros de téléphone, numéros longs et adresses par des repères numérotés (« [PERSONNE 1] ») ; une date complète est ramenée à son mois. Les noms de maladies, d’institutions, de grandes villes et de pays restent visibles, d’après les lexiques de l’outil d’analyse ExpectQuali (copie du ${escape(provenance.copie)}).</p>
-      <p>Un nom déformé par la transcription, écrit sans majuscule ou placé en début de phrase sans être un prénom courant peut passer, et une personne se reconnaît aussi à ce qu’on dit d’elle. Les correspondances restent sur cet ordinateur.</p>
+      <p>Le texte anonymisé remplace les noms de personnes, de lieux et les autres noms propres, les courriels, liens, numéros de téléphone, numéros longs et adresses par des repères numérotés (« [PERSONNE 1] ») ; une date précise est ramenée à son mois. Il tient compte de la façon dont on parle : un numéro dicté par groupes, en toutes lettres ou fini par une autre personne, un courriel épelé (« point », « arobase »), un nom épelé, un nom repris sans majuscule, et les noms que vous avez donnés aux voix. Les noms de maladies, de médicaments courants, d’institutions, de grandes villes et de pays restent visibles, d’après une liste propre à l’application et les lexiques de l’outil d’analyse ExpectQuali (copie du ${escape(provenance.copie)}).</p>
+      <p>Un nom déformé par la transcription, un nom peu courant écrit sans majuscule, un lieu peu connu placé en tout début de phrase ou écrit sans majuscule, ou un sigle peuvent passer, et une personne se reconnaît aussi à ce qu’on dit d’elle. Les correspondances restent sur cet ordinateur.</p>
     </section>
 
     <section class="reading-block">

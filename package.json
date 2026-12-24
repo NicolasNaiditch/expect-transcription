@@ -9,7 +9,7 @@
   "main": "main/main.js",
   "scripts": {
     "partager": "node scripts/partager.mjs",
-    "verifier": "node scripts/partager.mjs --verifier && node --test tests/principal.test.cjs tests/anonymisation.test.mjs tests/recherche.test.mjs tests/transcriber.test.cjs tests/conversion.test.mjs tests/locuteurs.test.cjs tests/word.test.mjs tests/speaker-edits.test.cjs tests/transcription-pipeline.test.cjs tests/word-timing.test.cjs tests/speech-windows.test.cjs tests/transcriber-windows.test.cjs tests/echo-mode.test.mjs tests/etudiants.test.cjs tests/nombre-de-voix.test.cjs",
+    "verifier": "node scripts/partager.mjs --verifier && node --test tests/principal.test.cjs tests/anonymisation.test.mjs tests/anonymisation-parole.test.mjs tests/recherche.test.mjs tests/transcriber.test.cjs tests/conversion.test.mjs tests/locuteurs.test.cjs tests/word.test.mjs tests/speaker-edits.test.cjs tests/transcription-pipeline.test.cjs tests/word-timing.test.cjs tests/speech-windows.test.cjs tests/transcriber-windows.test.cjs tests/echo-mode.test.mjs tests/etudiants.test.cjs tests/nombre-de-voix.test.cjs",
     "demarrer": "node scripts/partager.mjs && electron .",
     "paquet:mac": "node scripts/partager.mjs && electron-builder --mac --arm64",
     "paquet:windows": "node scripts/partager.mjs && electron-builder --win --x64",

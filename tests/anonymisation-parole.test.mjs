@@ -86,6 +86,48 @@ test('un numéro redit avec une autre ponctuation ou fini par l’autre voix gar
   assert.deepEqual(entier.segments.map(segment => segment.texte), ['Mon numéro est le [TÉLÉPHONE 1]', '[…]', 'Merci.']);
 });
 
+// Relecture indépendante du 24 décembre 2026 : quatre fuites, dont deux que le moteur d'avant n'avait pas.
+test('un numéro complet reste masqué devant un mot qui ressemble à une unité', () => {
+  const lu = (items, noms) => anonymiser(passages(items), { noms }).segments.map(segment => segment.texte);
+  // Le premier mot de l'autre voix ne compte rien.
+  assert.deepEqual(lu([['Mon numéro c’est le 06 12 34 56 78', 'a'], ['Pas de problème, je note.', 'b']]), ['Mon numéro c’est le [TÉLÉPHONE 1]', 'Pas de problème, je note.']);
+  assert.deepEqual(lu([['Mon numéro de sécu, c’est le 1 85 05 78 006 084 36', 'a'], ['Pas trop vite, s’il vous plaît.', 'b']]), ['Mon numéro de sécu, c’est le [NUMÉRO 1]', 'Pas trop vite, s’il vous plaît.']);
+  assert.deepEqual(lu([['Mon code postal c’est le 43100', 'a'], ['Pas loin de chez moi.', 'b']]), ['Mon code postal c’est le [CODE POSTAL 1]', 'Pas loin de chez moi.']);
+  // Dans la même phrase : un numéro annoncé, ou un téléphone entier, n'est pas un décompte.
+  assert.deepEqual(lu(['Appelez-moi au 06 12 34 56 78 pas avant dix-huit heures.']), ['Appelez-moi au [TÉLÉPHONE 1] pas avant dix-huit heures.']);
+  assert.deepEqual(lu(['Le 06 12 34 56 78 personne ne répond jamais.']), ['Le [TÉLÉPHONE 1] personne ne répond jamais.']);
+  assert.deepEqual(lu(['Mon IBAN c’est FR76 3000 6000 0112 3456 7890 189 pas de problème.']), ['Mon IBAN c’est [NUMÉRO 1] pas de problème.']);
+  assert.deepEqual(lu(['Le numéro de dossier 4471 pas encore traité.']), ['Le numéro de dossier [NUMÉRO 1] pas encore traité.']);
+  // Ce qui compte vraiment reste lisible.
+  for (const phrase of ['Les prises sont à 08 12 16 20 24 heures.', 'La metformine existe en 500 850 1000 milligrammes.', 'Je fais 10 000 pas par jour.', 'On était 12 personnes dans la salle.']) assert.deepEqual(lu([phrase]), [phrase]);
+});
+
+test('une adresse suivie d’une date ou d’un numéro, et une voie qui porte une date, sont masquées en entier', () => {
+  const lu = texte => anonymiser(passages([texte])).segments[0].texte;
+  assert.equal(lu('J’habite au 12 rue du 8 mai 1945 à côté de la mairie.'), 'J’habite au [ADRESSE 1] à côté de la mairie.');
+  assert.equal(lu('Le cabinet est avenue du 11 novembre, au fond.'), 'Le cabinet est [ADRESSE 1], au fond.');
+  assert.equal(lu('On se retrouve 5 place du 14 juillet.'), 'On se retrouve [ADRESSE 1].');
+  assert.equal(lu('J’ai emménagé au 12 rue des Lilas le 3 mars 2020.'), 'J’ai emménagé au [ADRESSE 1] le mars 2020.');
+  assert.equal(lu('J’habite au 12 rue Pasteur 06 12 34 56 78.'), 'J’habite au [ADRESSE 1] [TÉLÉPHONE 1].');
+  // Une date n'est pas une voie : le cours du 8 mai, la place prise le 14 juillet.
+  assert.equal(lu('Le cours du 8 mai a été annulé.'), 'Le cours du mai a été annulé.');
+});
+
+test('un courriel avec des lettres accentuées est masqué en entier', () => {
+  const lu = texte => anonymiser(passages([texte])).segments[0].texte;
+  assert.equal(lu('Écrivez à françois.lefèvre@orange.fr pour la suite.'), 'Écrivez à [COURRIEL 1] pour la suite.');
+  assert.equal(lu('Mon mail c’est hélène.dupont@exemple.fr voilà.'), 'Mon mail c’est [COURRIEL 1] voilà.');
+  assert.equal(lu('Le service : accueil@hôpital-nord.fr.'), 'Le service : [COURRIEL 1].');
+});
+
+test('le nom d’une voix écrit derrière une civilité est masqué dans le texte', () => {
+  const lu = noms => anonymiser(passages(['Alors kowalczyk m’a dit de venir. Kowalczyk, c’est moi.']), { noms }).segments[0].texte;
+  for (const nom of ['Madame Kowalczyk', 'Docteur Kowalczyk', 'Dr Kowalczyk', 'Kowalczyk']) assert.equal(lu([nom]), 'Alors [PERSONNE 1] m’a dit de venir. [PERSONNE 1], c’est moi.', nom);
+  // Un rôle derrière une civilité reste un rôle.
+  const role = anonymiser(passages(['Le généraliste m’a renvoyée vers la directrice.']), { noms: ['Docteur généraliste', 'Madame la directrice'] });
+  assert.equal(role.segments[0].texte, 'Le généraliste m’a renvoyée vers la directrice.');
+});
+
 test('une transcription de deux heures se traite en moins de cinq secondes', () => {
   const phrases = BANCS.flatMap(banc => [...banc.GARDES, ...banc.FUITES.flatMap(cas => cas[2].map(item => Array.isArray(item) ? item[0] : item))]);
   const longue = []; while (longue.join(' ').split(' ').length < 25000) longue.push(...phrases);

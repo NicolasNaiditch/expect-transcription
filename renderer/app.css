@@ -189,7 +189,9 @@ input[role="switch"]:checked::after { transform: translateX(20px); background: v
    une encre sombre : couleurs écrites en dur, un pseudo-élément de surlignage ne lit pas toujours les jetons.
    Le soulignement porte le repère sur papier clair, où le jaune seul ne tranche pas assez. */
 .find-status { margin: var(--space-2) 0 0; font-size: var(--fs-200); font-weight: 600; color: var(--ink); }
-.find-status:empty { display: none; }
+/* Vide, la ligne d'état reste dans la page (un lecteur d'écran n'annonce pas une zone qui vient d'apparaître) et
+   ne prend pas de place. */
+.find-status:empty { margin: 0; }
 .find-status[data-vide="true"] { padding: var(--space-2) var(--space-3); border-left: 3px solid var(--x-reunions-note-ink); background: var(--x-reunions-note); font-weight: 400; }
 ::highlight(recherche) { background-color: #ffe680; color: #0f172a; text-decoration: underline 2px #0f172a; }
 ::highlight(recherche-courante) { background-color: #ffb833; color: #0f172a; text-decoration: underline 4px #0f172a; }

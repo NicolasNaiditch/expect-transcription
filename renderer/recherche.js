@@ -76,7 +76,8 @@ export function brancherRecherche({ field, status, list, signal }) {
           ranges.push(range); here += 1;
         }
       }
-      row.hidden = active && !here;
+      // Un tour dont un passage est en cours de correction reste à l'écran, même sans occurrence.
+      row.hidden = active && !here && !row.querySelector('textarea');
       if (here) turns += 1;
     }
     if (ranges.length) current = 0;
@@ -93,6 +94,15 @@ export function brancherRecherche({ field, status, list, signal }) {
     ranges[current].startContainer.parentElement.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     status.textContent = etat(field.value, ranges.length, 0, current);
   }, { signal });
-  signal?.addEventListener('abort', () => { highlights?.delete(NOM); highlights?.delete(NOM_COURANTE); });
+  // Le texte change sans que la recherche le demande (un passage ouvert pour correction puis refermé, une voix
+  // renommée) : les repères posés ne valent plus, la recherche se refait sur ce qui est affiché.
+  let attente = false;
+  const observer = new MutationObserver(() => {
+    if (attente || !field.value) return;
+    attente = true;
+    queueMicrotask(() => { attente = false; chercher(); });
+  });
+  observer.observe(list, { childList: true, subtree: true, characterData: true });
+  signal?.addEventListener('abort', () => { observer.disconnect(); highlights?.delete(NOM); highlights?.delete(NOM_COURANTE); });
   return chercher;
 }

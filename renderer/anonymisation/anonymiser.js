@@ -304,7 +304,8 @@ function dateEnChiffres(match) {
 }
 
 const MOTIFS = [
-  ['courriel', /(?<![\w.%+-])[\w.%+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}/g],
+  // Lettres accentuées comprises : « hélène.lefèvre@… » se prend en entier, pas depuis son dernier accent.
+  ['courriel', /(?<![\p{L}\d_.%+-])[\p{L}\d_.%+-]+@[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.[A-Za-z]{2,}/gu],
   ['courriel', /@|(?<![\p{L}])(?:arobase|arobas|arrobase|a\s+commercial)(?![\p{L}])/giu, courrielDicte],
   // « at » est aussi un mot : il ne vaut arobase qu'entre une adresse et un domaine en règle.
   ['courriel', new RegExp(`(?<![\\p{L}\\d_%+.-])${LOCAL}\\s{0,2},?\\s(?:at)\\s{0,2},?\\s{0,2}${DOMAINE}${FIN}`, 'giu')],
@@ -333,6 +334,9 @@ const MOTIFS = [
   ['telephone', /(?:\+33\s?|\b0)[1-9](?:[\s.\-]?\d{2}){4}\b/g],
   ['telephone', /\+\d{1,3}(?:[\s.\-]?\d{2,4}){2,5}\b/g, (match, joined) => !/bac\s?$/i.test(avant(joined, match.index, 5))],
   ['telephone', /\b\d{3}[\s.\-]\d{3}[\s.\-]\d{4}\b/g],
+  // Une voie qui porte une date : « 12 rue du 8 mai 1945 », « place du 14 juillet ». Avant les dates, qui sinon
+  // en prendraient le jour et laisseraient le reste de l'adresse lisible.
+  ['adresse', new RegExp(`${HORS}(?:(?:\\d{1,4}|${NUMEROS_DE_VOIE})(?:\\s?(?:bis|ter))?,?\\s+)?(?:rue|avenue|boulevard|bd|place|impasse|all[ée]e|square|quai|av\\.)\\s+(?:du\\s+)?(?:\\d{1,2}|1er|premier)\\s+(?:${MOIS_DITS})(?:\\s+(?:19|20)\\d{2})?${FIN}`, 'giu')],
   ['date', new RegExp(`${HORS}(?:\\d{1,2}(?:er)?\\s+(?:au|et|ou|puis)\\s+(?:le\\s+)?)?(${JOUR})\\s+(?:du\\s+mois\\s+(?:de\\s+|d[’'])\\s*)?(${MOIS_DITS})(?:\\s+(${ANNEE}))?(?![\\p{L}\\d])`, 'giu'), date],
   // « né le 02 05 71 » : trois nombres derrière ce qui annonce une date.
   ['date', /(?<![\p{L}])(?:n[ée]e?s?\s+le|date\s+de\s+naissance[^.?!\d]{0,25}|dat[ée]e?s?\s+du|en\s+date\s+du)\s+(\d{1,2})[\s.\-/]+(\d{1,2})[\s.\-/]+((?:19|20)\d{2}|\d{2})(?![\p{L}\d])/giu,
@@ -389,6 +393,20 @@ function occupation(length) {
 function motifs(joined, places, { libre, prendre }) {
   const prises = [], debuts = new Set(places.map(place => place.from));
   const chiffre = categorie => categorie === 'telephone' || categorie === 'numero' || categorie === 'code_postal';
+  // Ce que des chiffres comptent se lit dans la bouche de la même voix : « le 06 12 34 56 78 » ‖ « Pas de
+  // problème » ne compte pas des pas.
+  const autresVoix = places.filter((place, index) => index && place.voix !== places[index - 1].voix).map(place => place.from);
+  const unite = end => UNITE.test(joined.slice(end, end + 20)) && !autresVoix.some(from => from >= end && from <= end + 2);
+  // Des chiffres suivis d'une unité ne sont pas un numéro (« 08 12 16 20 24 heures »), sauf si un mot les annonce
+  // (« mon numéro, c'est le… pas avant midi ») ou s'ils font un téléphone entier, commencé par 0 ou +, qui n'avance
+  // pas d'un pas régulier (« le 06 12 34 56 78 personne ne répond » ; « 500 850 1000 milligrammes » reste).
+  const compte = (start, end, categorie) => {
+    if (!/\d$/.test(joined.slice(start, end)) || !unite(end)) return false;
+    const groupes = joined.slice(start, end).match(/\d+/g) || [];
+    if (progression(groupes)) return true;
+    if (ANNONCE.test(avant(joined, start)) || /code postal[^.?!]{0,25}$/i.test(avant(joined, start, 45))) return false;
+    return !(categorie === 'telephone' && /^[0+]/.test(joined.slice(start, end)) && groupes.join('').length >= 10);
+  };
   for (const [categorie, regex, juge] of MOTIFS) {
     for (const match of joined.matchAll(regex)) {
       const avis = juge ? juge(match, joined, debuts) : true;
@@ -396,9 +414,17 @@ function motifs(joined, places, { libre, prendre }) {
       let start = avis.start ?? match.index, end = avis.end ?? match.index + match[0].length;
       while (start < end && /[\s,]/.test(joined[start])) start += 1;
       while (end > start && /[\s,]/.test(joined[end - 1])) end -= 1;
+      // Une adresse qui bute sur une prise déjà faite (une date, un téléphone) s'arrête devant elle, tant qu'il
+      // lui reste un nom derrière le type de voie : « 12 rue des Lilas le [3 mars 2020] », « 12 rue Pasteur [06…] ».
+      if (categorie === 'adresse' && start < end && !libre(start, end)) {
+        let stop = start;
+        while (stop < end && libre(stop, stop + 1)) stop += 1;
+        const garde = joined.slice(start, stop).replace(/(?:[\s,]+(?:de|du|des|la|le|les|au|aux|à|et|l['’]|d['’]))*[\s,]*$/iu, '');
+        if (start + garde.length <= match.index + match[0].length) continue;
+        end = start + garde.length;
+      }
       if (start >= end || !libre(start, end)) continue;
-      // Des chiffres suivis de ce qu'ils comptent ne sont pas un numéro : « 08 12 16 20 24 heures ».
-      if (chiffre(avis.categorie || categorie) && /\d$/.test(joined.slice(start, end)) && UNITE.test(joined.slice(end, end + 20))) continue;
+      if (chiffre(avis.categorie || categorie) && compte(start, end, avis.categorie || categorie)) continue;
       prendre(start, end);
       prises.push({ start, end, categorie: avis.categorie || categorie, forme: joined.slice(start, end), remplacement: avis.remplacement ?? null });
     }
@@ -419,7 +445,7 @@ function motifs(joined, places, { libre, prendre }) {
     const suite = /\d{1,4}(?:[\s.,\-]{1,2}\d{1,4})*/.exec(joined.slice(prise.end, prise.end + 160));
     if (!suite || chiffresDe(prise.forme) + chiffresDe(suite[0]) !== 10) continue;
     const start = prise.end + suite.index, end = start + suite[0].length;
-    if (libre(start, end) && !UNITE.test(joined.slice(end, end + 20))) reprendre(start, end, prise);
+    if (libre(start, end) && !unite(end)) reprendre(start, end, prise);
   }
   // Un morceau de numéro répété pour confirmation (« 24 61, c'est noté ») est masqué comme le numéro : deux
   // groupes au moins, quatre chiffres au moins, pris tels qu'ils se suivent dans le numéro. Il ouvre une phrase
@@ -438,7 +464,7 @@ function motifs(joined, places, { libre, prendre }) {
   if (morceaux.size) {
     for (const match of joined.matchAll(/(?<![\p{L}\d])\d{1,4}(?:(?:\s|,\s|\.\s?)\d{1,4}){1,5}(?![\p{L}\d])/gu)) {
       const comme = morceaux.get(match[0].match(/\d+/g).join(' ')), start = match.index, end = start + match[0].length;
-      if (!comme || start < comme.end || start - comme.end > 600 || !libre(start, end) || UNITE.test(joined.slice(end, end + 20))) continue;
+      if (!comme || start < comme.end || start - comme.end > 600 || !libre(start, end) || unite(end)) continue;
       let depuis = Math.max(0, start - 70);
       for (let at = start; at > depuis; at -= 1) if (debuts.has(at)) { depuis = at; break; }
       if (!EN_TETE.test(joined.slice(depuis, start)) && depuis !== start) continue;
@@ -621,9 +647,12 @@ function noms(joined, places, prises, voix, { libre, prendre: occuper }) {
     const parts = plier(nom ?? '').split(' ').filter(Boolean);
     if (!parts.length || /\d/.test(String(nom))) continue;
     const role = ROLES.has(parts[0]);
+    // « Madame Kowalczyk », « Docteur Le Bihan » : derrière une civilité, un mot écrit avec une majuscule est un nom,
+    // même inconnu des listes ; « Docteur généraliste », « Madame la directrice » restent des rôles.
+    const hauts = new Set(CIVILITES.has(parts[0]) ? String(nom).normalize('NFC').split(/[^\p{L}\d]+/u).slice(1).filter(word => /^\p{Lu}/u.test(word)).map(plier) : []);
     for (const word of parts) {
       if (word.length < 2 || ROLES.has(word) || OUVERTURES.has(word) || PARTICULES.has(word) || CIVILITES.has(word) || GARDES.has(word)) continue;
-      if (role && !PRENOMS.has(word) && !NOMS.has(word)) continue;
+      if (role && !PRENOMS.has(word) && !NOMS.has(word) && !hauts.has(word)) continue;
       const commun = word.length < 3 || tokens.some((token, index) => plie(index) === word && !/^\p{Lu}/u.test(token.word) && determinant(index - 1));
       (commun ? donnesHaut : donnes).add(word);
     }

@@ -5,6 +5,7 @@ import { chosenModel, main, refreshModels, state } from '../etat.js';
 import { anonymiser, LIBELLES } from '../anonymisation/anonymiser.js';
 import { defaultName, givenNames, plainText, speakerNames, turnsOf } from '../locuteurs.js';
 import { dessinerRuban } from '../ruban.js';
+import { brancherRecherche } from '../recherche.js';
 import { exportText, KIND, recordMenu, transcribable, trash } from './actions.js';
 import { afterCorrection, bindPassageReading, commitCorrection } from './correction.js';
 
@@ -108,7 +109,8 @@ function transcriptHTML(item, models, view) {
         ${anon.table.length ? `<details class="mapping"><summary>Voir les correspondances</summary><p class="field-hint">Elles restent sur cet ordinateur : ni copiées, ni exportées avec le texte anonymisé.</p>
           <dl>${anon.table.map(entry => `<div><dt>[${LIBELLES[entry.categorie]} ${entry.n}]</dt><dd>${entry.formes.map(escape).join(' · ')}</dd></div>`).join('')}</dl></details>` : ''}</div>` : ''}
       <div class="transcript-tools"><button class="btn btn-primary" id="copy" type="button">${anonymous ? 'Copier le texte anonymisé' : 'Copier le texte'}</button><button class="btn btn-secondary" id="export-word" type="button">Exporter en Word…</button><button class="btn btn-secondary" id="export" type="button">Exporter en TXT…</button><button class="btn btn-secondary" id="export-srt" type="button">Sous-titres (SRT)…</button>
-      <label class="visually-hidden" for="find">Chercher dans le texte</label><input id="find" type="search" placeholder="Chercher dans le texte"></div>
+      <label class="visually-hidden" for="find">Chercher dans le texte</label><input id="find" type="search" placeholder="Chercher dans le texte" aria-describedby="find-status"></div>
+      <p class="find-status" id="find-status" role="status" aria-live="polite"></p>
       <p class="field-hint">${anonymous ? 'Cliquez sur un horaire pour écouter le passage.' : 'Cliquez sur un mot pour l’écouter. Double-cliquez sur le passage pour le corriger.'}</p>
       ${anonymous ? '' : `<details class="record-voices" ${searched ? 'open' : ''}><summary>Voix${voiceCount ? ` · ${voiceCount} repérée${voiceCount > 1 ? 's' : ''}` : ''}</summary>
         ${searched ? `<p class="alert" role="status"><strong>Recherche faite.</strong> ${searchResult(item, voiceCount)}</p>` : ''}
@@ -317,10 +319,7 @@ function bindTranscript(item, models, video, view) {
   const segments = body.querySelector('#segments');
   if (!segments) return;
   const search = body.querySelector('#find');
-  function filterText() {
-    const query = search.value.trim().toLowerCase();
-    for (const row of segments.children) row.hidden = Boolean(query) && !row.textContent.toLowerCase().includes(query);
-  }
+  const filterText = brancherRecherche({ field: search, status: body.querySelector('#find-status'), list: segments, signal: controller.signal });
   bindPassageReading({
     segments, item, video, anonymous: view.mode === 'anonyme', signal: controller.signal,
     renderWords: row => passageWords(row, false),
@@ -329,7 +328,6 @@ function bindTranscript(item, models, video, view) {
       if (search.value) filterText();
     }
   });
-  search.addEventListener('input', filterText);
   followReading({ segments, item, video, signal: controller.signal });
 }
 

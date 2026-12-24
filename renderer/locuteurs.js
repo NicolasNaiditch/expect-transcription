@@ -13,6 +13,11 @@ export function speakerNames(transcription, anonymous = false) {
 // main/diarizer.js, qui écrit transcription.txt.
 const PAUSE_S = 2, TOUR_MAX_S = 120;
 
+// Les noms que la personne a donnés aux voix (pas « Micro 1 ») : l'anonymisation les masque aussi dans le texte.
+export function givenNames(transcription) {
+  return (transcription?.locuteurs || []).filter(item => item.nom && item.nom !== defaultName(item.id)).map(item => item.nom);
+}
+
 export function turnsOf(segments) {
   const result = [];
   segments.forEach((segment, index) => {

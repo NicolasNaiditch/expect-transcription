@@ -3,7 +3,7 @@ import {openSpeakerEditor,playVoiceSample,speakerDiagnosticsHTML} from '../parta
 import { api, bytes, clock, day, escape, notice, openMenu } from '../ui.js';
 import { chosenModel, main, refreshModels, state } from '../etat.js';
 import { anonymiser, LIBELLES } from '../anonymisation/anonymiser.js';
-import { defaultName, plainText, speakerNames, turnsOf } from '../locuteurs.js';
+import { defaultName, givenNames, plainText, speakerNames, turnsOf } from '../locuteurs.js';
 import { dessinerRuban } from '../ruban.js';
 import { exportText, KIND, recordMenu, transcribable, trash } from './actions.js';
 import { afterCorrection, bindPassageReading, commitCorrection } from './correction.js';
@@ -268,7 +268,7 @@ function bindTranscript(item, models, video, view) {
   body.querySelectorAll('[data-vue]').forEach(button => button.addEventListener('click', afterCorrection(() => {
     const mode = button.dataset.vue;
     if (mode === view.mode) return;
-    const next = { mode, anon: mode === 'anonyme' ? anonymiser(item.transcription.segments) : null };
+    const next = { mode, anon: mode === 'anonyme' ? anonymiser(item.transcription.segments, { noms: givenNames(item.transcription) }) : null };
     body.innerHTML = transcriptHTML(item, models, next);
     bindTranscript(item, models, video, next);
     body.querySelector(`[data-vue="${mode}"]`).focus();
@@ -293,7 +293,7 @@ function bindTranscript(item, models, video, view) {
   });
   async function refreshText() {
     Object.assign(item, await api.detail(item.id));
-    if (view.mode === 'anonyme') view.anon = anonymiser(item.transcription.segments);
+    if (view.mode === 'anonyme') view.anon = anonymiser(item.transcription.segments, { noms: givenNames(item.transcription) });
     body.innerHTML = transcriptHTML(item, models, view);
     bindTranscript(item, models, video, view);
   }

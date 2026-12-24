@@ -78,6 +78,6 @@ Un dossier par enregistrement dans `Documents/Expect Transcription`, lisible san
 - **les voix** : `main/diarizer.js`, essais dans `tests/locuteurs.test.cjs` et `tests/nombre-de-voix.test.cjs` ;
 - **la qualité du texte** : `main/transcriber.js` et `main/transcription-pipeline.js` ;
 - **un export** : `renderer/vues/actions.js`, `renderer/word.js` ;
-- **l'anonymisation** : `renderer/anonymisation/anonymiser.js`, avec des phrases d'essai dans `tests/anonymisation.test.mjs`.
+- **l'anonymisation** : `renderer/anonymisation/anonymiser.js` cherche sur le fil entier de la transcription (motifs, puis noms, puis reprise), avec `noms.js` (prénoms et noms courants) et `sante.js` (médicaments, maladies et services qui restent lisibles) ; phrases d'essai dans `tests/anonymisation.test.mjs`, bancs de parole inventée et angles morts déclarés dans `tests/anonymisation-parole.test.mjs`.
 
 Chaque changement de comportement vient avec un essai qui échoue avant et passe après.

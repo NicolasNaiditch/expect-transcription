@@ -2,7 +2,7 @@
 // exporter (texte complet ou anonymisé, TXT, Word ou sous-titres SRT), mettre à la corbeille.
 import { api, confirmAction, notice, promptText } from '../ui.js';
 import { anonymiser } from '../anonymisation/anonymiser.js';
-import { plainText, speakerNames } from '../locuteurs.js';
+import { givenNames, plainText, speakerNames } from '../locuteurs.js';
 import { transcriptWord } from '../word.js';
 import { chosenModel, refreshModels, state } from '../etat.js';
 
@@ -69,7 +69,7 @@ export async function exportText(id, anonymous = false, format = 'txt') {
     const options = { anonyme: anonymous, format };
     if (anonymous || format !== 'txt') {
       const item = await api.detail(id);
-      const segments = anonymous ? anonymiser(item.transcription.segments).segments : item.transcription.segments;
+      const segments = anonymous ? anonymiser(item.transcription.segments, { noms: givenNames(item.transcription) }).segments : item.transcription.segments;
       // La version anonymisée ne reprend ni le titre ni les noms donnés aux voix : ils portent souvent un nom.
       const names = speakerNames(item.transcription, anonymous);
       if (format === 'docx') options.donnees = transcriptWord({ titre: item.titre, details: details(item), segments, names, anonyme: anonymous }).buffer;

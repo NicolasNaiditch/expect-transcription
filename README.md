@@ -1,64 +1,100 @@
+<div align="center">
+
+<img src="build/icon.png" width="88" alt="">
+
 # Expect Transcription
 
-**Version en cours : 0.3.6, en essai.** Les paquets seront publiés dans les [versions](../../releases) après cet essai : le fichier `.dmg` pour Mac, le `.exe` pour Windows (pas « Source code »).
+**Le texte de vos entretiens, cours et réunions, écrit sur votre ordinateur.**<br>
+Gratuit, sans compte. L’enregistrement ne part nulle part.
 
-**English.** Free, offline speech-to-text for Mac (Apple Silicon) and Windows. Record your computer's sound and your microphone, or drop an audio or video file, and get the text on your own computer with [whisper.cpp](https://github.com/ggml-org/whisper.cpp). No account, nothing uploaded. Includes a strict automatic anonymization before pasting a transcript into an online assistant. The interface is in French.
+[**Télécharger pour Mac ou Windows**](../../releases/latest) · [Installer](#installer) · [Signaler un défaut](../../issues/new/choose)
 
----
+</div>
 
-Expect Transcription enregistre le son d’un cours, d’une réunion ou d’une visio, ou prend un fichier audio ou vidéo, puis en écrit le texte **sur votre ordinateur**. Pas de compte, rien n’est envoyé par l’app : seuls les modèles se téléchargent, une fois, quand vous le demandez. L’application est offerte par [ExpectPatient](https://www.expectpatient.com/), qui conduit des études en santé.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/captures/texte-sombre.webp">
+  <img src="docs/captures/texte-clair.webp" alt="Un cours transcrit dans l’app : deux voix repérées, chacune avec son horaire, et le lecteur en bas de l’écran.">
+</picture>
+
+<sub>Cours inventé.</sub>
 
 ## Ce que fait l’app
 
-- **Enregistrer** le son de l’ordinateur et le micro. Pause, reprise, témoin dans la barre des menus ou la zone de notification ; fermer la fenêtre ne coupe pas l’enregistrement.
-- **Déposer un fichier** : MP3, M4A, WAV, MP4, MOV, WEBM, OGG, OPUS, FLAC, AAC. Un fichier dont l’extension ne correspond pas au contenu (un MP4 nommé `.mp3`) est reconnu. L’original ne bouge pas.
-- **Transcrire** dès la fin de l’enregistrement ou du dépôt, avec whisper.cpp. Trois modèles, présélectionnés selon l’ordinateur : « Léger » (60 Mo, moins de 3,5 Go de mémoire), « Rapide » (190 Mo), « Précis » (574 Mo, Mac à puce Apple seulement). Environ 35 Mo de compléments s’y ajoutent (détection de la parole, repérage des voix). Chaque fichier est vérifié par son empreinte ; un téléchargement coupé reprend.
-- **Distinguer les locuteurs** avec sherpa-onnx, dans un enregistrement comme dans un fichier déposé. Le nombre de personnes est trouvé seul ; s’il est faux, on l’indique et seules les voix sont refaites. On nomme les voix, et leurs noms suivent dans le texte et les exports. À relire : la machine se trompe, surtout quand deux personnes parlent en même temps ou que les voix se ressemblent.
-- **Corriger en réécoutant** : un clic sur un mot lance l’écoute depuis cet endroit, un double-clic ouvre la correction.
-- **Exporter** en texte, en Word ou en sous-titres (SRT), en version complète ou anonymisée.
-- **Anonymiser** : les noms, lieux, courriels, téléphones, numéros et adresses sont remplacés par des repères (« [PERSONNE 1] »). Réglage large, sans relecture : à relire avant de confier le texte à un service en ligne.
+- **Transcrire** un fichier audio ou vidéo que vous déposez, ou le son de l’ordinateur et du micro qu’elle enregistre (une visio, un cours en ligne).
+- **Distinguer les voix**, que vous nommez ensuite. Si le nombre de personnes est faux, vous l’indiquez et seules les voix sont refaites.
+- **Corriger en réécoutant.** Un clic sur un mot lance l’écoute à cet endroit, un double-clic ouvre la correction.
+- **Anonymiser.** Les noms, lieux, courriels, téléphones et adresses deviennent des repères, comme « [PERSONNE 1] ».
+- **Exporter** en Word, en texte ou en sous-titres (SRT), en version complète ou anonymisée.
 
-Tout est rangé dans `Documents/Expect Transcription`, un dossier par enregistrement, lisible sans l’app. Si votre dossier Documents est sauvegardé par OneDrive ou iCloud, vos enregistrements le sont aussi.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/captures/anonyme-sombre.webp">
+  <img src="docs/captures/anonyme-clair.webp" alt="Le même cours anonymisé : l’app compte les passages masqués, rappelle de relire, et remplace un nom par [PERSONNE 1].">
+</picture>
 
-## Avant d’enregistrer quelqu’un
+## Ce qu’elle ne fait pas bien
 
-Prévenez les personnes. Enregistrer sans leur accord les paroles d’une personne prononcées à titre privé ou confidentiel est puni par la loi (en France, article 226-1 du Code pénal) ; un cours appartient aussi à celle ou celui qui le donne. L’app le rappelle à chaque enregistrement ; les mentions légales complètes sont dans l’app.
+L’app est en version d’essai. Relisez toujours le texte avant de vous en servir.
+
+- Elle se trompe sur des mots, surtout quand le son est mauvais ou que deux personnes parlent en même temps.
+- Elle confond parfois deux voix qui se ressemblent.
+- **L’anonymisation laisse passer des noms.** Elle garde aussi les grandes villes, et une personne peut se reconnaître à ce qu’on dit d’elle. Relisez avant de confier un texte à un service en ligne.
 
 ## Installer
 
-Dans les [versions publiées](../../releases/latest), prenez le `.dmg` (Mac à puce Apple, macOS 14.2 ou plus récent ; pas de version pour Mac Intel) ou le `.exe` (Windows 10 et 11, 64 bits). Les paquets ne sont pas signés par un éditeur reconnu : macOS et Windows affichent un avertissement au premier lancement.
+| | Mac | Windows |
+|---|---|---|
+| **Fichier** | `.dmg`, 130 Mo | `.exe`, 129 Mo |
+| **Il vous faut** | une puce Apple (M1 ou plus récent), macOS 14.2 ou plus récent | Windows 10 ou 11, 64 bits |
 
-- **Mac** : glissez l’app dans Applications, puis éjectez le disque. Ouvrez-la ; macOS dit ne pas pouvoir la vérifier : cliquez sur Terminé (pas sur « Placer dans la corbeille »). Dans Réglages Système → Confidentialité et sécurité, cliquez sur **Ouvrir quand même** ; macOS demande le mot de passe d’un compte administrateur, puis de confirmer une dernière fois.
-- **Windows** : à « Windows a protégé votre ordinateur », cliquez sur **Informations complémentaires**, puis **Exécuter quand même**. L’installation se fait dans votre compte, sans droits d’administrateur.
+Prenez le fichier dans la [dernière version](../../releases/latest), pas « Source code ». Au premier usage, l’app télécharge son modèle de transcription (60 à 574 Mo selon l’ordinateur) et 35 Mo de compléments. Elle fonctionne ensuite sans connexion.
 
-L’app ne cherche jamais seule une nouvelle version : « Offert par ExpectPatient » donne le numéro installé et un lien vers cette page. Une question, un défaut : nicolas.naiditch@expectpatient.com ou les [tickets](../../issues).
+L’app n’est pas encore signée auprès d’Apple ni de Microsoft. Votre ordinateur affiche donc un avertissement au premier lancement.
 
-## Contribuer
+<details>
+<summary><b>L’ouvrir sur Mac</b></summary>
 
-Ce dépôt est la source d’Expect Transcription : on y travaille à plusieurs, par branches et demandes de fusion, et chaque demande est vérifiée automatiquement sur Mac et sur Windows. Pour commencer :
+1. Glissez l’app dans Applications, puis éjectez le disque.
+2. Ouvrez l’app. À l’avertissement, cliquez sur **Terminé**, pas sur « Placer dans la corbeille ».
+3. Dans Réglages Système, ouvrez **Confidentialité et sécurité** et cliquez sur **Ouvrir quand même**.
+4. Donnez le mot de passe d’un compte administrateur, puis confirmez.
+
+</details>
+
+<details>
+<summary><b>L’ouvrir sur Windows</b></summary>
+
+1. À « Windows a protégé votre ordinateur », cliquez sur **Informations complémentaires**.
+2. Cliquez sur **Exécuter quand même**. L’installation se fait dans votre compte, sans droits d’administrateur.
+
+</details>
+
+## Vos données
+
+- Tout est rangé dans `Documents/Expect Transcription`, un dossier par enregistrement, lisible sans l’app. Si OneDrive ou iCloud sauvegarde votre dossier Documents, vos enregistrements partent avec lui.
+- L’app ne mesure rien et ne cherche pas seule les nouvelles versions. Ses protections et leurs limites sont décrites dans [SECURITY.md](SECURITY.md).
+- **Prévenez les personnes avant d’enregistrer.** Enregistrer sans leur accord des paroles privées ou confidentielles est puni par la loi (en France, article 226-1 du Code pénal).
+
+## Aider
+
+Un essai sur votre ordinateur, avec son modèle et le temps de transcription, est déjà très utile. Racontez-le dans un [ticket](../../issues/new/choose) ou à nicolas.naiditch@expectpatient.com, sans jamais joindre l’enregistrement d’une personne réelle.
+
+Pour toucher au code :
 
 ```sh
 git clone https://github.com/NicolasNaiditch/expect-transcription.git
 cd expect-transcription
 npm ci
-npm run verifier        # les essais automatiques : tout doit passer
+npm run verifier
 ```
 
-Puis, selon ce que vous voulez faire :
-
-| Pour… | Lire |
-|---|---|
-| comprendre où est quoi dans le code | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| proposer une modification (branches, demande de fusion, relecture) | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| lancer l’app depuis les sources et construire le paquet Mac | [docs/construire-mac.md](docs/construire-mac.md) |
-| construire et essayer sous Windows | [docs/construire-windows.md](docs/construire-windows.md) |
-| signaler un défaut ou proposer une idée | les [tickets](../../issues) (modèles « Un défaut » et « Une idée ») |
-| une question de sécurité | [SECURITY.md](SECURITY.md) |
-
-Pas besoin de savoir coder pour aider : un essai sur votre ordinateur, avec son modèle et le temps de transcription, est déjà très utile.
+[Où est quoi dans le code](docs/ARCHITECTURE.md) · [Proposer une modification](CONTRIBUTING.md) · [Construire sur Mac](docs/construire-mac.md) · [Construire sur Windows](docs/construire-windows.md)
 
 ## Licence
 
-Le code est publié sous licence MIT ([LICENSE](LICENSE)). Le nom, le logo et les éléments d’identité ExpectPatient (dont `renderer/partage/assets/expectpatient-mark.svg` et les icônes de `build/`) n’entrent pas dans cette licence et ne peuvent pas être réutilisés sans autorisation. Les composants tiers (Electron, whisper.cpp, SDL2, sherpa-onnx, ONNX Runtime, runtime Visual C++ de Microsoft) et les modèles (Whisper, Silero VAD, pyannote, CAM++) gardent leurs licences : [vendor/LICENCES-TIERS.txt](vendor/LICENCES-TIERS.txt).
+Le code est sous licence [MIT](LICENSE). Le nom, le logo et les icônes d’ExpectPatient n’en font pas partie et ne se réutilisent pas sans autorisation. L’app s’appuie sur Electron, whisper.cpp, sherpa-onnx et des modèles Whisper, Silero, pyannote et CAM++, qui gardent [leurs licences](vendor/LICENCES-TIERS.txt).
 
-Conçue par Nicolas Naïditch (ExpectPatient) et développée avec l’assistance de Claude Code, sous sa supervision.
+Conçue par Nicolas Naïditch ([ExpectPatient](https://www.expectpatient.com/)) et développée avec l’assistance de Claude Code, sous sa supervision.
+
+---
+
+**In English.** Free, offline speech-to-text for Mac (Apple Silicon) and Windows. Record or drop a file, get the text on your own computer, with speakers and an anonymized version to proofread. No account, nothing uploaded. The interface is in French.

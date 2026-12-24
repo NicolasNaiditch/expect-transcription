@@ -1,8 +1,8 @@
 {
   "name": "expect-transcription",
   "productName": "Expect Transcription",
-  "version": "0.3.6",
-  "description": "Enregistrer le son d'un cours ou d'une réunion, ou déposer un fichier, puis le transcrire sur l'ordinateur. Version grand public de l'assistant de réunion ExpectPatient.",
+  "version": "0.3.7",
+  "description": "Enregistrer le son d'un cours ou d'une réunion, ou déposer un fichier, puis le transcrire sur l'ordinateur. Une app gratuite d'ExpectPatient.",
   "author": "ExpectPatient",
   "license": "MIT",
   "private": true,

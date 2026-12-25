@@ -55,7 +55,12 @@ const COMMUNS = set(`internet web dieu covid sida vih noel paques ramadan toussa
   hotmail outlook yahoo amazon netflix uber leboncoin vinted pronote parcoursup vitale samu smur navigo bluetooth wifi`);
 const CIVILITES = set('monsieur madame mademoiselle m mme mlle mr dr docteur docteure pr professeur professeure maitre me');
 // Les formes abrégées ne valent civilité qu'écrites comme telles : « M. », « Dr », « Me », pas « m' » ni « me ».
-const ABREGEES = /^(?:M|MM|Mme|Mmes|Mlle|Mr|Dr|Pr|Me|mme|mmes|mlle|mr|dr|pr|MME|MMES|MLLE|MR|DR|PR)$/;
+const ABREGEES = /^(?:M|MM|Mme|Mmes|Mlle|Mr|Dr|Pr|Me|mme|mmes|mlle|mr|dr|pr)$/;
+// En capitales, « MME Leclerc », « DR Wilson » ; mais « une PR. », « la DR. » sont des sigles en fin de phrase.
+const ABREGEES_CAPITALES = /^(?:MME|MMES|MLLE|MR|DR|PR)$/;
+// Derrière « Dr. », ces mots ouvrent une phrase ; « Le », « De », « Du » peuvent ouvrir un nom (« M. Le Bihan »).
+const PARTICULES_DE_NOM = set('le la les l de du des d');
+const SIGLE_AVANT = set('une la ma sa ta cette de d des les mes ses ces en');
 const PARTICULES = set('de du des la le van von ben bin el al di da del dos ter');
 const LIEUX_AVANT = set('a au aux en dans vers depuis habite habitent vit vivent ne nee ville commune quartier region');
 // Le nom donné à une voix est souvent un rôle : il ne se masque pas dans le texte.
@@ -75,6 +80,30 @@ const LIEUX_CONNUS = new Set([...VILLES, ...GRANDS_LIEUX]);
 // « Pierre conduit maintenant ». Les autres (« Parfait », « Mai », « Manuel ») attendent un verbe ou d'être dits seuls.
 const PRENOMS_FRANCS = set('pierre rose marc claire clement marie jade ambre charlotte madeleine capucine victoire louis marcel pascal roger serge romane florence jules oscar olivier maxime romain benjamin amine');
 // La forme d'un mot courant plutôt que d'un nom : « Fatigant », « Difficile » ne sont pas la réponse « Kowalczyk ».
+// Ceux qui sont aussi des adjectifs : « Rose ou bleu, peu importe », « Claire et nette. »
+const PRENOMS_ADJECTIFS = set('rose claire ambre jade romane pascal');
+const PAS_UNE_EPITHETE = set('parfois souvent puis');
+// Ce qu'on répond d'un mot sans nommer personne.
+const REPONSES_COURANTES = set(`normalement malheureusement heureusement justement dernierement actuellement franchement honnetement generalement apparemment forcement finalement seulement simplement recemment regulierement habituellement eventuellement globalement personnellement ouais ouai mouais ok okay hum hmm mmh mh bof ah oh eh hein juste bonne bon bien mal normal dommage parfois souvent rarement
+  zero un une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize vingt trente quarante cinquante soixante cent mille
+  environ presque plutot assez vraiment carrement franchement honnetement clairement surtout pareil idem super genial nickel impeccable parfait
+  difficile facile dur dure long longue court courte lourd lourde complique compliquee simple fatigue fatiguee douleur douleurs travail
+  nan exact top cool grave vrai faux chaud correct certes ouf waouh aie mince zut puree punaise chouette attends desole desolee sympa sauf niveau
+  cote ouh olala hop stop bravo courage tranquille midi minuit malade gueri guerie extra gentil gentille froid perdu perdue peur stress angoisse
+  honte chimio rhumato dialyse diabete ordonnance radio analyse analyses resultats anesthesie diagnostic ambulance taxi train boulot maison
+  retraite chomage arret rechute annonce choc`);
+// La question appelle quelqu'un : « suivie par la kiné », « vous avez vu qui d'autre », « votre médecin traitant c'est ».
+const ROLES_DE_PERSONNE = String.raw`medecins?|docteure?s?|toubib|generalistes?|specialistes?|traitant|referente?|remplacante?|chirurgien(?:ne)?s?|\p{L}+logues?|\p{L}+iatres?|rhumato|cardio|gyneco|dermato|ophtalmo|neuro|onco|kines?|kinesitherapeutes?|infirmiere?s?|aide-soignante?s?|secretaires?|anesthesistes?|urgentistes?|dieteticien(?:ne)?s?|nutritionnistes?|orthophonistes?|ergotherapeutes?|ambulanci(?:er|ere)s?|auxiliaires?|educat(?:eur|rice)s?|benevoles?|stagiaires?|pharmacien(?:ne)?s?|dentistes?|sage-femme|osteo(?:pathe)?s?|psy|assistante?|professeure?s?|profs?|maitre(?:sse)?|directeur|directrice|patron(?:ne)?|chef(?:fe)?|collegues?|voisine?s?|amie?s?|copain|copine|mari|femme|epou(?:se|x)|conjointe?|compagn(?:on|e)|fils|filles?|freres?|soeurs?|pere|mere|papa|maman|oncle|tante|cousine?s?|neveu|niece|grand-pere|grand-mere|beau-\p{L}+|belle-\p{L}+|enfants?|monsieur|madame|dame|homme|garcon|gars|type|quelqu|quelquun|papi|papy|mamie|mamy|tonton|tata|tatie|bebe|marraine|parrain|aidante?|auxiliaire|tuteur|tutrice|curateur|curatrice|interlocuteur|interlocutrice`;
+const ROLE_DE_PERSONNE = new RegExp(`^(?:${ROLES_DE_PERSONNE})$`, 'u');
+const PERSONNE_ATTENDUE = new RegExp(`^(?:qui|noms?|prenoms?|appell?\\p{L}*|${ROLES_DE_PERSONNE})$`, 'u');
+// « sœur », « cœur » s'écrivent avec la ligature.
+const nu = mot => plier(mot).replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/[^a-z\-]/g, '');
+const personneAttendue = amont => amont.trim().split(/[\s'’]+/).slice(-5).some(mot => PERSONNE_ATTENDUE.test(nu(mot)));
+// La question demande qui c'est : « votre médecin traitant c'est », « vous avez vu qui d'autre », « suivie par la kiné ».
+// « Et votre médecin », « et votre fils il est » appellent aussi bien un adjectif (« Disponible », « Adorable »).
+const IDENTITE = /(?<![\p{L}])(?:c['’](?:est|était)|s['’]appell?\p{L}*|qui(?:\s+d['’]autre)?|(?:pré)?noms?)\s*$/iu;
+const AUPRES_DE = /(?<![\p{L}])(?:par|avec|chez|voir|vu|consult\p{L}*)\s+(?:(?:le|la|les|un|une|mon|ma|mes|son|sa|ses|votre|vos|notre)\s+|l['’])?([\p{L}\-]+)(?:\s+traitant)?\s*$/iu;
+const identiteDemandee = amont => personneAttendue(amont) && (IDENTITE.test(amont) || ROLE_DE_PERSONNE.test(nu(AUPRES_DE.exec(amont)?.[1] || '')));
 const FORME_COURANTE = /(?:ants?|antes?|eux|euses?|iques?|ables?|ibles?|ifs?|ives?|tions?|sions?|ismes?|istes?|ités?|oires?|udes?|ures?|iles?)$/;
 
 function garder(words) {
@@ -294,6 +323,12 @@ function numeroDeVoie(numero, type, joined, at) {
   return ADRESSE_ANNONCEE.test(avant(joined, at, 45));
 }
 
+const MOT_DE_COMPLEMENT = /^(?:digicode|code|interphone|batiment|bat|appartement|appart|appt|apt|escalier|esc|porte|etage|boite|cedex)$/;
+// « APPARTEMENT 4 », « DIGICODE 4512 » : le mot écrit en capitales se lit comme en minuscules (même longueur).
+const enBasDeCasse = texte => texte.replace(/\p{Lu}{3,}/gu, mot => MOT_DE_COMPLEMENT.test(plier(mot)) ? mot.toLowerCase() : mot);
+const VILLE = '\\p{Lu}[\\p{L}-]+(?:\\s\\p{Lu}[\\p{L}-]+)?';
+const VILLE_DEVANT = new RegExp(`(?<![\\p{L}])(?:(?:(?:[àÀA]|[Aa]u|[Ss]ur|[Vv]ers|[Dd]e|[Hh]abit\\p{Ll}*|[Cc]['’]est)\\s+|[Dd]['’])${VILLE}\\s?,|${VILLE}\\s?\\()\\s?$`, 'u');
+const MONTANT = set('total resultat resultats bilan montant cout prix budget salaire loyer reste taux score dose leucocytes plaquettes globules hemoglobine creatinine glycemie cholesterol ferritine triglycerides lymphocytes neutrophiles');
 const AUTRE_VOIE = new RegExp(`^(?:\\s?(?:bis|ter))?,?\\s+(?:(?:${VOIES})(?![\\p{L}])|av\\.)`, 'iu');
 // La fin d'une adresse : les mots qui suivent le type de voie, jusqu'au premier mot qui n'en fait plus partie.
 function adresse(match, joined) {
@@ -317,6 +352,8 @@ function adresse(match, joined) {
     if (chiffre && /^\s+[ée]tage(?![\p{L}])/iu.test(joined.slice(mot.lastIndex, mot.lastIndex + 8))) break;
     // « 12 rue des lilas c'est noté 9 chemin… » : la phrase a repris. « 12 rue N'Diaye » est un nom.
     if (/^(?:[cjnmst]|qu)['’]/.test(next[1]) || /^(?:C['’]est|J['’])/.test(next[1]) || (chiffre && minuscules > 1)) break;
+    // « 12 rue de la gare digicode 4512 », « … appartement 14 » : le mot ouvre ce qui complète l'adresse, lu après.
+    if (end > match.index + match[0].length && MOT_DE_COMPLEMENT.test(folded) && COMPLEMENT_D_ADRESSE.test(joined.slice(end, end + 70))) break;
     if (!particules.has(folded) && !majuscule && !chiffre) {
       if (capitale || !numero || arrets.has(folded) || (minuscules += 1) > 3) break;
     }
@@ -377,7 +414,16 @@ function dateEnChiffres(match) {
 // Derrière un numéro de sécurité sociale, deux chiffres suivis d'un mois ou d'une voie ne sont pas sa clé : « …084.
 // 12 mars 1985 », « …084. 12 rue des Lilas ».
 const APRES_CLE = new RegExp(`^(?:er)?(?:\\s?(?:bis|ter))?\\s+(?:(?:${MOIS_DITS})|(?:${VOIES}))(?![\\p{L}])`, 'iu');
-const COMPLEMENT_D_ADRESSE = /^(?:,?\s+(?:\d{1,2}(?:er|e|[èe]me)?\s+[ée]tage|porte\s+(?:de\s+)?(?:gauche|droite)|(?:digicode|code(?:\s+(?:porte|d['’]entrée|d['’]accès))?|interphone|b[âa]timent|b[âa]t\.?|appartement|appt?\.?|escalier|porte|[ée]tage|boîte)\s+(?:[A-Z]?\d+[A-Z]?|[A-Z])(?![\p{L}\d])))+/u;
+const ORDINAUX_DITS = '(?:premier|deuxi[èe]me|second|troisi[èe]me|quatri[èe]me|cinqui[èe]me|sixi[èe]me|septi[èe]me|huiti[èe]me|neuvi[èe]me|dixi[èe]me|dernier)';
+const ORDINAUX = `(?:\\d{1,2}(?:er|e|[èe]me)?|${ORDINAUX_DITS})`;
+// Un code, un numéro d'appartement, une lettre de bâtiment : « 4512 », « 12B45 », « 12 34 », « B 12 », « 4512 puis
+// 7890 », « C ». Pas devant ce qu'un nombre compterait : « appartement 3 pièces », « porte 2 fois plus grande ».
+const CHIFFRES_DITS = '(?:z[ée]ro|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)';
+const IDENTIFIANT_DE_PORTE = `(?:(?:[A-Z]\\s)?[A-Z]?\\d[A-Z\\d]*(?:\\s\\d+){0,3}(?:\\s+(?:puis|et)\\s+\\d+)?|${CHIFFRES_DITS}(?:\\s+${CHIFFRES_DITS}){1,7}|(?!(?:une?|neuf)(?![\\p{L}]))${CHIFFRES_DITS}|[A-Z])(?![\\p{L}\\d])(?!\\s+(?:ans?|fois|pi[èe]ces?|chambres?|chiffres?|lits?|comprim[ée]s?|kilos?|heures?|jours?|mois|semaines?|minutes?|personnes?|euros?|m[èe]tres?|de|d[’'])(?![\\p{L}]))`;
+// Un étage ou une porte dits sans identifiant : pas devant un verbe (« le premier étage est en travaux »).
+const SANS_VERBE = "(?![\\p{L}])(?!\\s+(?:est|était|sont|étaient|sera|a|ont|avait|c['’]est)(?![\\p{L}]))";
+// « digicode 4512 », « le code c'est le 1234 », « et le digicode 1234 », « 3e étage porte gauche », « appart 14 ».
+const COMPLEMENT_D_ADRESSE = new RegExp(`^[,.;]?\\s+(?:(?:et|avec|puis)\\s+)?(?:(?:[Ll][ea]|[Aa]u)\\s+|[Ll]['’])?(?:(?:${ORDINAUX}\\s+(?:[ée]tage|porte)(?:\\s+(?:(?:à|de)\\s+)?(?:gauche|droite))?|(?<=[Aa]u\\s)(?:${ORDINAUX_DITS}|\\d{1,2}(?:er|e|[èe]me))(?=\\s*(?:[,.;!?…]|$))|[Rr]ez-de-chauss[ée]e|[Pp]orte\\s+(?:(?:à|de)\\s+)?(?:gauche|droite))${SANS_VERBE}|(?:[Dd]igicode|[Cc]ode(?:\\s+(?:porte|d['’]entrée|d['’]accès))?|[Ii]nterphone|[Bb][âa]timent|[Bb][âa]t\\.?|[Aa]ppartement|[Aa]ppart|[Aa]ppt?\\.?|[Aa]pt\\.?|[Ee]scalier|[Ee]sc\\.?|[Pp]orte|[ÉEée]tage|[Bb]o[îi]te(?:\\s+aux\\s+lettres)?|[Cc]edex)(?:\\s*:|\\s+(?:c['’]est|est|numéro|n°))?(?:\\s+le)?\\s+(?<identifiant>${IDENTIFIANT_DE_PORTE}))`, 'u');
 const FERME = true;
 // Une suite de chiffres qui recouvre une prise déjà faite (un numéro de sécurité sociale suivi d'un autre numéro, un
 // numéro suivi du jour d'une date) se juge de nouveau sur ce qui en reste libre.
@@ -387,7 +433,7 @@ const MOTIFS = [
   ['courriel', /(?<![\p{L}\d_.%+-])[\p{L}\d_.%+-]+@[\p{L}\d_-]+(?:\.[\p{L}\d_-]+)*\.\p{L}{2,}/gu,
     // « …@exemple.fr.Ensuite on verra » : derrière une extension connue, un mot à majuscule collé par un point est
     // la phrase suivante. Toute autre extension se prend telle qu'elle est écrite (« @exemple.Re », « @exemple.SANTÉ »).
-    match => { const colle = COLLE.exec(match[0]); return colle && !EXTENSION.test(colle[2]) && !plier(colle[1]).includes(plier(colle[2])) ? { end: match.index + colle[1].length } : true; }],
+    match => { const colle = COLLE.exec(match[0]); return colle && !EXTENSION.test(colle[2]) && !plier(colle[1]).includes(plier(colle[2]).slice(0, 4)) ? { end: match.index + colle[1].length } : true; }],
   ['courriel', /@|(?<![\p{L}])(?:arobase|arobas|arrobase|a\s+commercial)(?![\p{L}])/giu, courrielDicte],
   // « at » est aussi un mot : il ne vaut arobase qu'entre une adresse et un domaine en règle.
   ['courriel', new RegExp(`(?<![\\p{L}\\d_%+.-])${LOCAL}\\s{0,2},?\\s(?:at)\\s{0,2},?\\s{0,2}${DOMAINE}${FIN}`, 'giu')],
@@ -408,7 +454,7 @@ const MOTIFS = [
   ['lien', new RegExp(`${HORS}(?:arobase|arobas)\\s+[\\p{L}\\d_.]+(?:(?:\\s+${LIAISON}\\s+[\\p{L}\\d_.]+)+(?:\\s+\\d{1,4})?|\\s+\\d{1,4})${FIN}`, 'giu')],
   ['numero', /(?<![\p{L}\d])[A-Z]{2}\d{2}(?:\s?[0-9A-Z]{4}){2,7}(?:\s?[0-9A-Z]{1,3})?(?![\p{L}\d])/gu, null, FERME],
   // Numéro de sécurité sociale, départements corses compris (2A, 2B), dicté d'une traite ou par groupes.
-  ['numero', /(?<![\p{L}\d])[12][\s.,\-]{0,2}\d{2}[\s.,\-]{0,2}(?:0[1-9]|1[0-2]|[2-9]\d)[\s.,\-]{0,2}(?:\d{2}|2[ABab])[\s.,\-]{0,2}\d{3}[\s.,\-]{0,2}\d{3}(?<cle>[\s.,\-\/]{0,2}\d{2})?(?![\p{L}\d])/gu,
+  ['numero', /(?<![\p{L}\d])[12][\s.,\-]{0,2}\d{2}[\s.,\-]{0,2}(?:0[1-9]|1[0-2]|[2-9]\d)[\s.,\-]{0,2}(?:\d{2}|2[ABab])[\s.,\-]{0,2}\d{3}[\s.,\-]{0,2}\d{3}(?<cle>[\s.,\-\/]{0,3}\d{2})?(?![\p{L}\d])/gu,
     (match, joined, debuts, voix) => {
       // La clé, facultative, est le dernier mot du numéro : pas le début d'un téléphone, d'un autre numéro ou d'une
       // date (« …084. 06 12 34 56 78 », « …084 12/03/1985 »), ni ce que dit l'autre voix, ni un décompte dit après une
@@ -441,7 +487,7 @@ const MOTIFS = [
   ['numero', /(?<![\p{L}\d])(?:\d{8,}|(?=[A-Z\d]*\d{5})(?=[A-Z\d]*[A-Z])(?!NCT\d)[A-Z\d]{7,})(?![\p{L}\d])/gu],
   // Plaque d'avant 2009 : « 4521 XK 59 ».
   ['numero', /(?<![\p{L}\d])\d{2,4}\s?([A-Z]{2,3})\s?\d{2}(?![\p{L}\d])/gu, match => !garder([match[1]]) && !/^(?:19|20)\d{2}/.test(match[0]) && !/^(?:MG|ML|KG|CM|MM|KM|UI|CP|GR|CL|DL|KCAL|BPM|EUR|MCG)$/.test(match[1])],
-  ['numero', new RegExp(`${HORS}\\d{1,4}(?:(?:${HESITATION}|\\s?(?:\\.{2,3}|…|[.,\\-/])\\s?|\\s)\\d{1,4})+${FIN}`, 'giu'), suiteDeChiffres],
+  ['numero', new RegExp(`${HORS}\\d{1,4}(?:(?:${HESITATION}|\\s?(?:\\.{2,3}|…|[.,\\-/])\\s?|\\s)\\d{1,4})+${FIN}`, 'giu'), suiteDeChiffres, RESTE],
   ['telephone', new RegExp(`${HORS}(?:plus\\s+)?${ATOME}(?:(?:${HESITATION}|\\s*(?:,|\\.{2,3}|…)\\s*|\\s+(?:et\\s+)?|-)${ATOME})+${FIN}`, 'giu'), suiteDeNombres],
   // « mon identifiant c'est kervella 2024 », « mon pseudo, c'est lea.b » : un nom de compte.
   ['lien', /(?<![\p{L}])(?:identifiant|pseudo|login|nom\s+d['’]utilisateur),?\s+(?:c['’]est|est)\s+([\p{L}\d._-]*[\d._][\p{L}\d._-]*|\p{L}{3,}\s\d{2,6})(?![\p{L}\d])/giu,
@@ -465,13 +511,34 @@ const MOTIFS = [
     (match, joined, debuts, voix, prises) => {
       if (/code postal[^.!]{0,40}$/i.test(avant(joined, match.index, 60))) return true;
       // « j'habite à 43100 », « dans le 43100 », « mon adresse postale : 43100 » : la tournure suffit.
-      if (/(?:habit\p{L}*\s+(?:à|au|a|dans\s+le)|adresse(?:\s+postale)?\s*:?|dans\s+le)\s+$/iu.test(avant(joined, match.index, 30))) return true;
       // Derrière une adresse (« 12 rue des Lilas, 43100 ») ou une ville (« à Brioude, 43100 », « Brioude (43100) »).
       if (prises.some(prise => prise.categorie === 'adresse' && match.index - prise.end >= 0 && match.index - prise.end <= 3)) return true;
       // Pas devant ce qu'il compterait : « de Lyon, 50000 étudiants ».
       const apres = joined.slice(match.index + 5, match.index + 30);
-      const clos = /^\s?(?:[.,;:!?)…]|$)/.test(apres) || /^\s+(?:depuis|et|mais|donc|voilà|c['’]est|en|dans|à|au|où|qui|pour|avec|je|j['’]|on|il|elle|nous)(?![\p{L}])/iu.test(apres);
-      if (clos && /(?<![\p{L}])(?:(?:[àaÀ]|sur|de|d['’])\s*)?\p{Lu}[\p{L}-]+(?:\s\p{Lu}[\p{L}-]+)?\s?[,(]\s?$/u.test(avant(joined, match.index, 45))) return true;
+      const clos = /^\s?(?:[.,;:!?)…]|$)/.test(apres) || /^\s+(?:depuis|voilà|c['’]est|où)(?![\p{L}])/iu.test(apres);
+      const devant = avant(joined, match.index, 45), ville = /^\s+\p{Lu}/u.test(apres);
+      // « j'habite à 43100 », « mon adresse postale : 43100 », « on est dans le 43100 Eu » : la tournure, puis rien
+      // qu'il compterait (« j'habite à 20000 kilomètres », « mes globules étaient dans le 12000 »).
+      // Pas devant ce qu'il compterait ni devant « de », « par » (« dans le 25000 par an », « dans le 15000 de budget »).
+      const compte = unite(joined, match.index + 5, voix, debuts) || /^\s+(?:de|d['’]|par|à\s+l['’]heure)(?![\p{L}])/iu.test(apres);
+      if (!compte && /(?<![\p{L}])(?:(?:habit\p{L}*|vi[st]|vivons|vivez|vivent|r[ée]sid\p{L}*)\s+(?:à|au|a|dans\s+le)|(?:on\s+est|suis|sommes|êtes|travaill\p{L}*|grandi|née?s?)\s+dans\s+le|adresse(?:\s+postale)?\s*:?)\s+$/iu.test(devant)) return true;
+      if (!compte && Number(match[0]) % 1000 !== 0 && /(?<![\p{L}])(?:est|sont)\s+dans\s+le\s+$/iu.test(devant)) return true;
+      if (ville && /(?<![\p{L}])dans\s+le\s+$/iu.test(devant)) return true;
+      // « à Brioude, 43100. », « j'habite Brioude, 43100. », « Brioude (43100) » ; pas « Total, 15000. », « En France, 67000. ».
+      // Derrière la ville, « 43100 et alentours », « 43100 je crois » ; un millier rond (« à Paris, 20000 et quelques »)
+      // n'y est un code que s'il clôt la phrase.
+      const rond = Number(match[0]) % 1000 === 0;
+      const suivi = clos || (!rond && /^\s+(?:et|mais|donc|je|j['’]|on|il|elle|nous|en)(?![\p{L}])/iu.test(apres));
+      // Derrière « à Brioude, », la phrase peut continuer : « 43100 dans la Haute-Loire », « 43100 avec mon mari ».
+      // Un millier rond aussi quand on dit y habiter : « j'habite à Tulle, 19000 dans la Corrèze ».
+      const residence = /(?<![\p{L}])(?:habit\p{L}*|vi[st]|vivons|vivez|vivent|r[ée]sid\p{L}*|(?:suis|est|sommes|êtes)\s+(?:de|d['’]|à|au))\s*(?:(?:à|au|de|sur|vers)\s+)?\p{Lu}[\p{L}-]+(?:\s\p{Lu}[\p{L}-]+)?\s?,\s?$/u.test(devant);
+      const situe = suivi || ((!rond || (residence && !compte)) && /^\s+(?:et(?!\s+quelques)|mais|donc|je|j['’]|on|il|elle|nous|en|dans|à(?!\s+peu)|au|pour|qui|avec)(?![\p{L}])/iu.test(apres));
+      if (situe && VILLE_DEVANT.test(devant)) return true;
+      // Une ville sans rien devant (« Langeac, 43300. ») : pas un millier rond, pas un mot des lexiques ni un mot qui
+      // ouvre une phrase (« Total, 15000. », « En France, 67000. »).
+      // Un millier rond (« Aurillac, 15000. ») seulement s'il clôt la phrase, et pas derrière un mot qui annonce un compte.
+      const seule = /(?<![\p{L}'’])(\p{Lu}\p{Ll}[\p{L}-]+|\p{Lu}{5,})\s?,\s?$/u.exec(devant);
+      if (seule && (rond ? /^\s?(?:[.;!?…]|$)/.test(apres) : suivi) && !MONTANT.has(plier(seule[1])) && !/ment$/.test(plier(seule[1])) && !OUVERTURES.has(plier(seule[1])) && !garder([seule[1]])) return true;
       // Suivi d'un nom de ville : « 43100 Brioude », « 76600 Le Havre », « 43100 BRIOUDE ». Pas d'un sigle, d'un début
       // de phrase ni d'un mot courant (« 15000 Français »), ni de ce que dit une autre voix.
       const suite = /^(\s+)((?:L[ea]s?\s+|L['’])?)(\p{Lu}\p{Ll}[\p{L}-]*|\p{Lu}{4,}(?![\p{L}]))/u.exec(joined.slice(match.index + 5, match.index + 45));
@@ -615,9 +682,19 @@ function motifs(joined, places, { libre, prendre }) {
   // Ce qui complète une adresse en fait partie : « 12 rue des Lilas digicode 4512 », « bâtiment C appartement 14 ».
   for (const prise of prises) {
     if (prise.categorie !== 'adresse') continue;
-    const suite = COMPLEMENT_D_ADRESSE.exec(joined.slice(prise.end, prise.end + 90));
-    if (!suite || !libre(prise.end, prise.end + suite[0].length)) continue;
-    prendre(prise.end, prise.end + suite[0].length); prise.end += suite[0].length; prise.forme = joined.slice(prise.start, prise.end);
+    // Jusqu'à la première prise déjà faite (un code postal, une date, un téléphone) et jusqu'à l'autre voix : le
+    // complément ne les avale pas, et ne s'efface pas devant elles.
+    let limite = Math.min(joined.length, prise.end + 120), end = prise.end;
+    for (let at = prise.end; at < limite; at += 1) if (!libre(at, at + 1) || (at > prise.end && autresVoix.includes(at))) { limite = at; break; }
+    for (let suite = COMPLEMENT_D_ADRESSE.exec(enBasDeCasse(joined.slice(end, limite))); suite; suite = COMPLEMENT_D_ADRESSE.exec(enBasDeCasse(joined.slice(end, limite)))) {
+      // Pas un nombre devant ce qu'il compte (« étage 5 kilos de courses ») ; derrière un point, il faut un identifiant
+      // (« Le premier étage est loué » est une autre phrase).
+      if (/\d$/.test(suite[0]) && unite(joined, end + suite[0].length, autresVoix, debuts)) break;
+      if (/^[.;]/.test(suite[0]) && !suite.groups.identifiant) break;
+      end += suite[0].length;
+    }
+    if (end === prise.end) continue;
+    prendre(prise.end, end); prise.end = end; prise.forme = joined.slice(prise.start, prise.end);
   }
   // La clé d'un numéro de sécurité sociale, laissée à ce qui semblait suivre (une date, un téléphone, une adresse)
   // et que rien n'a prise : elle est au numéro.
@@ -672,7 +749,8 @@ function motifs(joined, places, { libre, prendre }) {
   if (codes.size) {
     for (const match of joined.matchAll(/(?<![\p{L}\d])\d{5}(?![\p{L}\d])/gu)) {
       const comme = codes.get(match[0]);
-      if (comme && libre(match.index, match.index + 5)) reprendre(match.index, match.index + 5, comme);
+      // Pas devant ce qu'il compte : « j'ai payé 15000 euros ».
+      if (comme && libre(match.index, match.index + 5) && !unite(joined, match.index + 5, autresVoix, debuts)) reprendre(match.index, match.index + 5, comme);
     }
   }
   return prises;
@@ -695,12 +773,66 @@ const PRESENTATIONS = /(?:je m['’]appelle|(?:il|elle|qui) s['’]appell?(?:e|a
 // s'appelle », « moi c'est », un mot des lexiques est une personne sauf s'il nomme une maladie (« moi c'est Parkinson »).
 // « Ça s'appelle », « on l'appelle » nomment une chose : le lexique y garde la main.
 const SOI = /(?:je m['’]appelle|(?:mon|son|leur|votre|ton) (?:pré)?nom(?:,? (?:c['’]est|est))?|du nom de|prénommée?s?|surnommée?s?)(?:\s*[?:])?\s+$/i;
-const TIERS = /(?<![\p{L}])(?:(?:ils?|elles?)\s+s['’]appell?\p{L}*|moi c['’]est)(?:\s*[?:])?\s+$/iu;
+const APPELLE = /(?:,?\s*(?<![\p{L}])(qui|ils?|elles?))?,?\s*(?<![\p{L}'’])s['’]appell?\p{L}*(?:\s*[?:])?\s+$/iu;
+const MOI_C_EST = /(?<![\p{L}])moi c['’]est(?:\s*[?:])?\s+$/iu;
 const EPONYMES = new Set(lexiques.eponymes_medicaux || []);
 // Ce que « il s'appelle », « moi c'est » nomme sans que ce soit quelqu'un : une maladie, ce que la phrase dit être un
 // médicament ou un lieu de soin (« le médicament il s'appelle Kardegic »), et derrière « moi c'est », un lieu.
-const CHOSE_NOMMEE = /(?<![\p{L}])(?:m[ée]dicaments?|traitements?|comprim[ée]s?|cachets?|g[ée]lules?|pilules?|sirop|pommade|piq[uû]res?|vaccins?|maladie|syndrome|h[ôo]pital|clinique|centre|service|institut|appareil|machine|application|appli|site|logiciel|association|mutuelle|pharmacie|laboratoire|labo|magasin|truc|machin|chose)(?![\p{L}])/iu;
-const chose = (mot, amont) => EPONYMES.has(mot) || (CHOSE_NOMMEE.test(amont) && !NOMS.has(mot)) || (/moi c['’]est\s*$/i.test(amont) && LIEUX_CONNUS.has(mot) && !NOMS.has(mot));
+const CHOSE_NOMMEE = /(?<![\p{L}])(?:m[ée]dicaments?|traitements?|comprim[ée]s?|cachets?|g[ée]lules?|pilules?|sirop|pommade|piq[uû]res?|vaccins?|maladie|syndrome|h[ôo]pital|clinique|centre|service|institut|appareil|machine|application|appli|site|logiciel|association|mutuelle|pharmacie|laboratoire|labo|magasin|truc|machin|chose|produit|g[ée]n[ée]rique|insuline|chimio|examen|mol[ée]cule|pathologie|virus|bact[ée]rie|op[ée]ration|intervention|protocole|journal|marque|cancer|lymphome|tumeur|infection|anti-inflammatoire|antibiotique|antidouleur|cr[èe]me|gel|spray|collyre|patch)(?![\p{L}])/iu;
+// Derrière « s'appelle », qui est nommé ? Le nom qui précède le verbe le dit : « mon médecin traitant il s'appelle
+// Berger », « la dame s'appelle Leclerc » nomment quelqu'un ; « le médicament, il s'appelle Kardegic », « une maladie
+// qui s'appelle Parkinson » une chose. Un complément ne compte pas : « le médecin du service », « le traitement de ma
+// fille », « à la pharmacie la dame ». Avec une personne et une chose (« le médicament que me donne le docteur »),
+// on ne tranche pas. Sans nom devant, « il s'appelle Wilson » est quelqu'un, « elle s'appelle Alzheimer » la maladie,
+// sauf si la suite dit qui c'est (« elle s'appelle Raynaud, l'infirmière ») ; un autre sujet (« l'insuline s'appelle
+// Lantus », « le chien s'appelle… ») laisse la main aux lexiques.
+const DETERMINANTS_DU_SUJET = set('le la les l un une mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs ce cet cette ces');
+// Tels qu'ils sont écrits : « à la pharmacie » est un complément, « mon père a une maladie » non.
+const DEVANT_UN_COMPLEMENT = set('de du des d à au aux dans chez sur en pour');
+function sujet(texte, relatif = false) {
+  const mots = texte.split(/[\s'’,]+/).filter(Boolean).slice(-9), genres = new Set();
+  // « un cancer qui s'appelle Hodgkin », « à un syndrome qui s'appelle… » : devant « qui », seul l'antécédent compte.
+  if (relatif) {
+    // « une infirmière du service qui s'appelle » : le complément du nom (« du service ») ne compte pas.
+    for (let at = mots.length - 1; at >= Math.max(0, mots.length - 5); at -= 1) {
+      const genre = ROLE_DE_PERSONNE.test(nu(mots[at])) ? 'personne' : CHOSE_NOMMEE.test(mots[at]) ? 'chose' : null;
+      if (!genre) continue;
+      let devant = at - 1;
+      while (devant >= 0 && DETERMINANTS_DU_SUJET.has(plier(mots[devant]))) devant -= 1;
+      if (devant >= 0 && /^(?:de|du|des|d)$/i.test(mots[devant])) continue;
+      return genre;
+    }
+    return null;
+  }
+  for (let at = mots.length - 1; at >= 0; at -= 1) {
+    const genre = ROLE_DE_PERSONNE.test(nu(mots[at])) ? 'personne' : CHOSE_NOMMEE.test(mots[at]) ? 'chose' : null;
+    if (!genre) continue;
+    let devant = at - 1;
+    while (devant >= 0 && DETERMINANTS_DU_SUJET.has(plier(mots[devant]))) devant -= 1;
+    if (devant >= 0 && (DEVANT_UN_COMPLEMENT.has(mots[devant].toLowerCase()) || mots[devant] === 'A')) continue;
+    genres.add(genre);
+  }
+  return genres.size > 1 ? 'ambigu' : [...genres][0] || null;
+}
+function quelquun(amont, mot, suite = '') {
+  if (MOI_C_EST.test(amont)) return !(EPONYMES.has(mot) || (CHOSE_NOMMEE.test(amont) && !NOMS.has(mot)) || (LIEUX_CONNUS.has(mot) && !NOMS.has(mot)));
+  const verbe = APPELLE.exec(amont);
+  if (!verbe) return false;
+  const devant = amont.slice(0, verbe.index);
+  if (/(?<![\p{L}])(?:ça|ca|cela|on|comment)\s*$/iu.test(devant)) return false;
+  const pronom = verbe[1] && !/^qui$/i.test(verbe[1]);
+  // Le sujet se lit dans la phrase ; devant « il », « elle » seuls, dans celle d'avant (« Et le médicament s'appelle
+  // comment ? » ‖ « Il s'appelle Kardegic. »).
+  // Sans pronom, le sujet est dans la proposition : « j'ai un cancer du sein et mon oncologue s'appelle Wilson ».
+  const phrase = /[^.?!…]*$/.exec(devant)[0], proposition = verbe[1] ? phrase : phrase.split(/(?<![\p{L}])(?:et|mais|donc|car|puis)(?![\p{L}])/iu).pop();
+  const genre = sujet(proposition, Boolean(verbe[1]) && !pronom) || (pronom ? sujet(devant) : null);
+  if (genre === 'personne' || genre === 'chose') return genre === 'personne';
+  if (!pronom) return false;
+  // « le docteur m'a donné un médicament, il s'appelle Kardegic », « mon mari a une maladie elle s'appelle Charcot » :
+  // seul un nom de famille des listes qui n'est pas aussi une maladie est quelqu'un.
+  if (genre === 'ambigu') return NOMS.has(mot) && !EPONYMES.has(mot);
+  return !(EPONYMES.has(mot) && !NOMS.has(mot) && !suite.split(/[\s'’,]+/).filter(Boolean).slice(0, 3).some(suivant => ROLE_DE_PERSONNE.test(nu(suivant))));
+}
 // Les tournures figées qui s'écrivent en minuscules : avec une majuscule, ce sont des prénoms (« mon cousin Germain »).
 const ETABLISSEMENTS = new Set(lexiques.etablissements_eponymes || []);
 const LIEU_DIT = /(?<![\p{L}])(?:[àa]|au|de|du|d['’]|en|vers|sur|h[ôo]pital|centre|institut|clinique|chu|chr|lyc[ée]e|coll[èe]ge|[ée]cole|fondation|r[ée]sidence|ehpad|service|p[ôo]le|site|groupe|universit[ée]|rue|avenue|place|boulevard|square)\s*$/iu;
@@ -711,7 +843,7 @@ const RENCONTRES = set('vu revu rencontre appele rappele consulte croise voir re
 const PAROLE_FAITE = set('dit explique raconte repondu demande propose conseille prescrit appele appelee rappele rappelee recu recue examine examinee opere operee ausculte auscultee suivi suivie annonce oriente orientee');
 // « saint-flour », en minuscules : presque toujours une commune. Les fêtes, vins et fromages restent.
 const SAINTS_COMMUNS = set('bernard esprit pere siege emilion nectaire marcellin valentin sylvestre jean nicolas glinglin frusquin honore jacques nitouche trinite graal patrick yorre amour michel pierre felicien andre agur albray paulin joseph estephe julien');
-const RESIDENCE = /(?<![\p{L}])(?:habit\w+|viv\w+|vis|vit|née?s?|grandi|résid\w+|domiciliée?s?|déménagé|installée?s?)\s+(?:à|a|sur|vers)\s+$/iu;
+const RESIDENCE = /(?<![\p{L}])(?:habit(?!ude)\w+|viv\w+|vis|vit|née?s?|grandi|résid\w+|domiciliée?s?|déménagé|installée?s?)\s+(?:à|a|sur|vers)\s+$/iu;
 const PAS_UN_LIEU = set(`cote proximite domicile terme quelques peine peu pres nouveau present moins plus environ cause temps pied droite gauche
   plusieurs distance cheval velo mi partir travers moitie table terme temps ${[...MOTS_NOMBRES].join(' ')}`);
 // Devant un nom en minuscules qui n'est dans aucune liste : « au jardin », « de jardin » sont des mots courants.
@@ -741,7 +873,17 @@ function noms(joined, places, prises, voix, { libre, prendre: occuper }) {
   const determinant = index => DETERMINANTS.has(plie(index)) && !/^là$/i.test(tokens[index].word);
   const initiale = index => /^\p{Lu}$/u.test(tokens[index]?.word || '');
   const colle = index => /\d/.test(joined[tokens[index].end] || '') || /\d/.test(joined[tokens[index].start - 1] || '');
-  const civilite = index => { const word = tokens[index]?.word || '', folded = plie(index); return CIVILITES.has(folded) && (folded.length > 4 || folded === 'maitre' || ABREGEES.test(word)); };
+  // « MME Leclerc », « DR Wilson » : en capitales sans point. Avec un point, devant un nom ou un prénom des listes,
+  // ou devant un autre mot à majuscule si rien n'en fait un sigle (« une PR. », « ma PR. », « la DR. »).
+  const enCapitales = index => {
+    const word = tokens[index]?.word || '', suivant = tokens[index + 2];
+    if (!ABREGEES_CAPITALES.test(word)) return false;
+    if (tokens[index + 1]?.word !== '.') return true;
+    if (!suivant || !/^\p{Lu}/u.test(suivant.word)) return false;
+    if (NOMS.has(plie(index + 2)) || PRENOMS.has(plie(index + 2))) return true;
+    return !OUVERTURES.has(plie(index + 2)) && (/^M[ML]/.test(word) || !SIGLE_AVANT.has(plie(index - 1)));
+  };
+  const civilite = index => { const word = tokens[index]?.word || '', folded = plie(index); return CIVILITES.has(folded) && (folded.length > 4 || folded === 'maitre' || ABREGEES.test(word) || enCapitales(index)); };
   // Les expressions gardées (« Pays de la Loire », « tendon d'Achille ») : leurs mots ne sont ni des noms ni des reprises.
   for (let index = 0; index < tokens.length; index += 1) {
     const candidates = PHRASES.get(plie(index).split(' ')[0]);
@@ -754,7 +896,7 @@ function noms(joined, places, prises, voix, { libre, prendre: occuper }) {
         const titre = civilite(index - 1) || (tokens[index - 1]?.word === '.' && civilite(index - 2));
         // Derrière « je m'appelle », « il s'appelle » aussi, sauf le nom d'une maladie (« moi c'est Parkinson »).
         const amont = joined.slice(Math.max(0, tokens[index].start - 60), tokens[index].start);
-        const nomme = /^\p{Lu}/u.test(tokens[index].word) && (SOI.test(amont) || (TIERS.test(amont) && !chose(folded, amont)));
+        const nomme = /^\p{Lu}/u.test(tokens[index].word) && (SOI.test(amont) || quelquun(amont, folded, joined.slice(tokens[last].end, tokens[last].end + 30)));
         // « à Henri Mondor » est un hôpital ; « mon voisin Camille Claudel », quelqu'un.
         const homonyme = last > index && ETABLISSEMENTS.has(folded) && PRENOMS.has(plie(index)) && !LIEU_DIT.test(amont);
         if (!titre && !nomme && !homonyme && !(TOURNURES.has(folded) && /^\p{Lu}/u.test(tokens[last].word))) for (let at = index; at <= last; at += 1) tokens[at].garde = true;
@@ -767,7 +909,7 @@ function noms(joined, places, prises, voix, { libre, prendre: occuper }) {
   const minuscules = new Set(tokens.filter(token => /^\p{Ll}/u.test(token.word)).map(token => plier(token.word)));
   // Le point d'une abréviation (« M. », « Dr. », « B. ») ne finit pas la phrase.
   const abreviation = index => tokens[index]?.word === '.' && index > 0 && tokens[index - 1].end === tokens[index].start
-    && (ABREGEES.test(tokens[index - 1].word) || (initiale(index - 1) && tokens[index + 1] && majuscule(tokens[index + 1].word) && !OUVERTURES.has(plie(index + 1))));
+    && (enCapitales(index - 1) || (ABREGEES.test(tokens[index - 1].word) && !(tokens[index + 1] && OUVERTURES.has(plie(index + 1)) && !PARTICULES_DE_NOM.has(plie(index + 1)))) || (initiale(index - 1) && tokens[index + 1] && majuscule(tokens[index + 1].word) && !OUVERTURES.has(plie(index + 1))));
   const precedent = index => abreviation(index - 1) ? index - 2 : index - 1;
   const ouverture = index => index === 0 || tokens[index].relais || (FINS.has(tokens[index - 1].word) && !abreviation(index - 1));
   const prendre = (first, last, categorie) => {
@@ -853,7 +995,7 @@ function noms(joined, places, prises, voix, { libre, prendre: occuper }) {
     // Un indice de personne (civilité, présentation, prénom) l'emporte sur les lexiques : « Madame Nancy »,
     // « Monsieur Pellegrin » sont des personnes, même si Nancy est une ville et Pellegrin un hôpital.
     // Une présentation aussi, sauf quand elle nomme une chose : « ça s'appelle Parkinson ».
-    const presente = intro && (!garder(words) || SOI.test(amont) || (TIERS.test(amont) && !words.every(word => chose(plier(word), amont))));
+    const presente = intro && (!garder(words) || SOI.test(amont) || words.some(word => quelquun(amont, plier(word), joined.slice(tokens[last].end, tokens[last].end + 30))));
     const personne = titre || unPrenom || apresCivilite || presente;
     // Un mot des lexiques qui parle, au milieu d'une phrase et sans article, est quelqu'un : « alors Picard m'a dit ».
     // De même un nom de famille des listes que l'on a vu, appelé ou rencontré : « j'ai vu Picard hier ».
@@ -874,14 +1016,28 @@ function noms(joined, places, prises, voix, { libre, prendre: occuper }) {
       // un nom des listes y est un nom même s'il est aussi un mot courant (« Meunier », « Boucher »).
       // Pas derrière un nombre (« J'ai attendu 2 » ‖ « Ans ? »), ni pour un mot qui a la forme d'un mot courant
       // (« c'est » ‖ « Fatigant ») s'il n'est pas dans les listes de noms.
-      const reponse = first === index && tokens[first].relais && !/(?:[.?!…:»"”]|\d)\s*$/.test(amont) && (NOMS.has(folded) || !FORME_COURANTE.test(words[0].toLowerCase()));
+      // Pas ce qu'on répond d'un mot sans nommer personne (« Neuf mois », « Ouais », « Douleur surtout »). Quand la
+      // question demande qui c'est (« votre médecin traitant c'est »), la forme du mot ne compte plus : « Keller »,
+      // « Lamoureux » sont des noms. « Et votre médecin » ‖ « Disponible » reste un adjectif.
+      const enRelais = first === index && tokens[first].relais && !/(?:[.?!…:»"”]|\d)\s*$/.test(amont) && !REPONSES_COURANTES.has(folded) && (NOMS.has(folded) || !(PERSONNE_ATTENDUE.test(folded) || MOT_DE_COMPLEMENT.test(folded)));
+      // « c'est », « s'appelle », « qui » demandent un nom, quelle que soit sa forme (« Lallement ») ; « suivie par un
+      // cardiologue » reçoit aussi bien « Régulièrement ».
+      const attendue = enRelais && identiteDemandee(amont), nommee = attendue && IDENTITE.test(amont);
+      const nomSeul = !apres || apres.tete || /^[,.?!…]$/.test(apres.word) || /^\p{Lu}/u.test(apres.word)
+        || (/^(?:a|de|du|d|au)$/.test(plie(last + 1)) && tokens[last + 2] && !tokens[last + 2].tete && /^\p{Lu}/u.test(tokens[last + 2].word));
+      const reponse = enRelais && (NOMS.has(folded) || !FORME_COURANTE.test(words[0].toLowerCase()) || (attendue && nomSeul && (nommee || !/ment$/.test(folded))));
       // Un nom composé dont chaque partie est un prénom ou un nom des listes : « Lefèvre-Martin, c'est mon médecin ».
       const parties = folded.split(' '), compose = parties.length > 1 && parties.every(part => NOMS.has(part) || PRENOMS.has(part)) && !garder(words);
       // « Mai, juin, juillet » : pas un mot des lexiques.
       // Pas devant « ou », « et », « comme » suivis d'un mot courant : « Rose ou bleu, peu importe la couleur ».
-      const franc = PRENOMS_FRANCS.has(folded) && !garder(words) && !/^(?:ou|et|comme)$/.test(plie(last + 1));
+      // « Pierre et parfois ma fille », « Marie comme toujours… » sont des personnes.
+      const epithete = PRENOMS_ADJECTIFS.has(folded) && /^(?:ou|et|comme)$/.test(plie(last + 1)) && tokens[last + 2] && /^\p{Ll}/u.test(tokens[last + 2].word)
+        && (/^(?:tres|bien|plus|assez|trop|peu)$/.test(plie(last + 2)) || !OUVERTURES.has(plie(last + 2))) && !PAS_UNE_EPITHETE.has(plie(last + 2)) && !/ment$/.test(plie(last + 2)) && !ROLE_DE_PERSONNE.test(nu(tokens[last + 2].word))
+        && !/^(?:zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)$/.test(plie(last + 2))
+        && !(tokens[last + 3] && /^(?:sont|etaient|ont|avaient|seront)$/.test(plie(last + 3)));
+      const franc = PRENOMS_FRANCS.has(folded) && !garder(words) && !epithete;
       const connu = unPrenom ? (!PRENOMS_AMBIGUS.has(folded) || suiviDUnVerbe || franc || (seul && !garder(words))) : compose || (NOMS.has(folded) && (!MOTS_AMBIGUS.has(folded) || reponse));
-      const inconnu = !unPrenom && (suiviDUnVerbe || tokens[first - 1]?.word === ':' || reponse) && !/(?:ment|er|ir|oir|re)$/.test(folded) && !folded.split(' ').some(part => SANS_DETERMINANT.has(part) || OUVERTURES.has(part)) && !garder(words) && !minuscules.has(folded);
+      const inconnu = !unPrenom && (suiviDUnVerbe || tokens[first - 1]?.word === ':' || reponse) && (attendue && nomSeul ? nommee || !/ment$/.test(folded) : !/(?:ment|er|ir|oir|re)$/.test(folded)) && !folded.split(' ').some(part => SANS_DETERMINANT.has(part) || OUVERTURES.has(part)) && !garder(words) && !minuscules.has(folded);
       if (!connu && !(inconnu || (NOMS.has(folded) && suiviDUnVerbe))) { index = last; continue; }
     }
     const categorie = personne ? 'personne' : LIEUX_AVANT.has(plie(first - 1)) ? 'lieu' : 'nom';

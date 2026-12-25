@@ -216,7 +216,7 @@ test('ce que masquait le moteur précédent reste masqué', () => {
     ['J’habite 12 chemin des vignes.', 'J’habite [ADRESSE 1].'],
     ['J’habite au 3 place de la mairie.', 'J’habite au [ADRESSE 1].'],
     ['On est au 12 route de la gare.', 'On est au [ADRESSE 1].'],
-    ['J’habite 12 rue du 8 mai 1945 au troisième étage.', 'J’habite [ADRESSE 1] au troisième étage.'],
+    ['J’habite 12 rue du 8 mai 1945 au troisième étage.', 'J’habite [ADRESSE 1].'],
     ['J’habite 12 cours du 11 novembre.', 'J’habite [ADRESSE 1].'],
     ['J’habite 9 chemin du Lavoir 3 bis avenue Pasteur.', 'J’habite [ADRESSE 1] [ADRESSE 2].'],
     [[['12 rue des lilas c’est noté', 'a'], ['9 chemin du Lavoir. personne', 'a']], '[ADRESSE 1] c’est noté ‖ [ADRESSE 2]. personne'],
@@ -309,6 +309,190 @@ test('les corrections de parité ne masquent pas la parole ordinaire', () => {
 
 // Ce qui reste lisible alors que le moteur précédent le masquait, en le sachant : l'essai échoue si l'une de ces
 // sorties change, pour que la liste reste vraie.
+test('ce qu’une relecture du commit de parité a encore trouvé', () => {
+  const lu = cas => anonymiser(passages(Array.isArray(cas) ? cas : [cas])).segments.map(segment => segment.texte).join(' ‖ ');
+  // Masqué : le complément d'une adresse (digicode, appartement, porte) quelle que soit sa tournure, un prénom en tête
+  // devant « et », « comme », « il s'appelle » suivi d'un nom qui est aussi une maladie ou une enseigne, un numéro
+  // dicté que l'autre voix répète, une civilité en capitales, un nom en réponse quand la question appelle quelqu'un.
+  for (const [cas, attendu] of [
+    ['j’habite au 12 rue de la gare digicode 4512', 'j’habite au [ADRESSE 1]'],
+    ['12 rue de la gare appartement 14 digicode 4512', '[ADRESSE 1]'],
+    ['12 rue de la gare appartement 3, 43100 Brioude', '[ADRESSE 1], [CODE POSTAL 1] [NOM 1]'],
+    ['12 rue des Lilas le digicode c’est le 1234', '[ADRESSE 1]'],
+    ['12 rue des Lilas et le digicode 1234', '[ADRESSE 1]'],
+    ['12 rue des Lilas code 12 34', '[ADRESSE 1]'],
+    ['12 rue des Lilas, code d’entrée 12B45', '[ADRESSE 1]'],
+    ['12 rue des Lilas 2ème porte à gauche code 1234A', '[ADRESSE 1]'],
+    ['12 rue des Lilas appart 14, esc B, boîte aux lettres 14', '[ADRESSE 1]'],
+    ['Pierre et parfois ma fille.', '[PERSONNE 1] et parfois ma fille.'],
+    ['Marie comme toujours s’est occupée de tout.', '[PERSONNE 1] comme toujours s’est occupée de tout.'],
+    ['Pierre et puis Julie sont venus.', '[PERSONNE 1] et puis [PERSONNE 2] sont venus.'],
+    ['Pierre comme d’habitude a essayé de me faire rire.', '[PERSONNE 1] comme d’habitude a essayé de me faire rire.'],
+    ['mon médecin traitant il s’appelle Berger', 'mon médecin traitant il s’appelle [PERSONNE 1]'],
+    ['ma voisine elle s’appelle Turner', 'ma voisine elle s’appelle [PERSONNE 1]'],
+    ['le médecin du service il s’appelle Necker', 'le médecin du service il s’appelle [PERSONNE 1]'],
+    ['à la pharmacie la dame s’appelle Leclerc', 'à la pharmacie la dame s’appelle [PERSONNE 1]'],
+    [[['Mon portable c’est le 06, 98, 76, 54, 32.', 'a'], ['06 98 76 54 32', 'b']], 'Mon portable c’est le [TÉLÉPHONE 1]. ‖ [TÉLÉPHONE 1]'],
+    ['Appelez le 06, 98, 76, 54, 32. 15 mars 2024 dernier délai.', 'Appelez le [TÉLÉPHONE 1]. mars 2024 dernier délai.'],
+    ['J’ai vu le DR. Wilson et MME. Leclerc hier.', 'J’ai vu le DR. [PERSONNE 1] et MME. [PERSONNE 2] hier.'],
+    [[['Et votre médecin traitant c’est', 'a'], ['Keller, à Brioude', 'b']], 'Et votre médecin traitant c’est ‖ [NOM 1], à [LIEU 1]'],
+    [[['Et votre médecin traitant c’est', 'a'], ['Lamoureux, à Brioude', 'b']], 'Et votre médecin traitant c’est ‖ [NOM 1], à [LIEU 1]'],
+    [[['Et c’était', 'a'], ['Kowalczyk je crois', 'b']], 'Et c’était ‖ [NOM 1] je crois'],
+    ['Écrivez à jean.dupont@exemple.fr.Dupond', 'Écrivez à [COURRIEL 1]'],
+    ['Mon numéro c’est le 1 85 03 75 116 084 / 22.', 'Mon numéro c’est le [NUMÉRO 1].'],
+    ['J’habite à 43100 PAU depuis toujours.', 'J’habite à [CODE POSTAL 1] PAU depuis toujours.'],
+    ['On est dans le 43100 Eu', 'On est dans le [CODE POSTAL 1] Eu'],
+  ]) assert.equal(lu(cas), attendu);
+  // Intact : un sigle en fin de phrase (« une PR. »), un nombre de cinq chiffres qui n'est pas un code postal, ce
+  // qu'on répond d'un mot sans nommer personne.
+  for (const phrase of ['J’ai une PR. Heureusement le traitement marche. Et heureusement que ma fille est là.', 'Je suis passée par la DR. Personne ne répondait.',
+    'Je suis en ALD pour ma PR. Remboursement à cent pour cent.', 'J’ai vu le Pr. Ensuite on est rentrés.',
+    'mes globules blancs étaient dans le 12000', 'Total, 15000. Voilà j’ai payé 15000 euros', 'on est dans le 10000 pas par jour', 'En France, 67000.',
+    'à Paris, 20000 et quelques par mois', 'j’habite à 20000 kilomètres', 'Claire et nette.', 'La maladie elle s’appelle Horton.',
+    'C’est un médicament qui s’appelle Kardegic.']) assert.equal(lu(phrase), phrase);
+  for (const cas of [[['Et ça a duré combien de temps', 'a'], ['Neuf mois', 'b']], [['Vous diriez quoi', 'a'], ['Ouais c’est dur', 'b']],
+    [['Et le principal symptôme c’est', 'a'], ['Douleur surtout', 'b']], [['Et la perfusion', 'a'], ['Bonne perfusion ce matin', 'b']],
+    [['Et du coup vous diriez que c’était', 'a'], ['Grave oui c’est sûr', 'b']]]) assert.equal(lu(cas), cas.map(passage => passage[0]).join(' ‖ '));
+});
+
+test('ce qu’une relecture de cette reprise a trouvé à son tour', () => {
+  const lu = cas => anonymiser(passages(Array.isArray(cas) ? cas : [cas])).segments.map(segment => segment.texte).join(' ‖ ');
+  // Le complément d'une adresse s'arrête devant une prise déjà faite et devant l'autre voix, sans s'effacer ni les
+  // avaler ; derrière un point, il lui faut un identifiant. Un code postal derrière « j'habite à », sauf devant une
+  // unité. Derrière « s'appelle », c'est le sujet qui dit si l'on nomme quelqu'un ou une chose. Une question qui nomme
+  // quelqu'un sans demander qui c'est (« Et votre médecin ») reçoit aussi bien un adjectif.
+  for (const [cas, attendu] of [
+    [[['J’habite 12 rue des Lilas digicode 4512', 'a'], ['12 rue des Lilas d’accord', 'b']], 'J’habite [ADRESSE 1] ‖ [ADRESSE 2] d’accord'],
+    [[['J’habite au 14 rue des Acacias, au troisième étage, appartement 12, le digicode c’est le 4582', 'a'], ['14 rue des Acacias, d’accord', 'b']], 'J’habite au [ADRESSE 1] ‖ [ADRESSE 2], d’accord'],
+    [[['J’habite 12 rue des Lilas digicode 4512', 'a'], ['2019 vous disiez', 'b']], 'J’habite [ADRESSE 1] ‖ 2019 vous disiez'],
+    ['J’habite 12 rue des Lilas digicode 4512 et 43100 Brioude', 'J’habite [ADRESSE 1] et [CODE POSTAL 1] [NOM 1]'],
+    ['J’habite 12 rue des Lilas appartement 14 12 mars 2020 j’ai emménagé', 'J’habite [ADRESSE 1] mars 2020 j’ai emménagé'],
+    ['J’habite 12 rue des Lilas code 4512 06 12 34 56 78 mon portable', 'J’habite [ADRESSE 1] [TÉLÉPHONE 1] mon portable'],
+    ['J’habite dans le 43100 mais je me fais soigner à Clermont.', 'J’habite dans le [CODE POSTAL 1] mais je me fais soigner à [LIEU 1].'],
+    ['J’habite à 43100 et je travaille à Lyon.', 'J’habite à [CODE POSTAL 1] et je travaille à Lyon.'],
+    ['On est dans le 43100.', 'On est dans le [CODE POSTAL 1].'],
+    ['À Brioude, 43100 et alentours.', 'À [LIEU 1], [CODE POSTAL 1] et alentours.'],
+    ['De Brioude, 43100.', 'De [NOM 1], [CODE POSTAL 1].'],
+    ['J’habite 12 rue des Lilas. Le code c’est 4 chiffres.', 'J’habite [ADRESSE 1]. Le code c’est 4 chiffres.'],
+    ['J’habite 12 rue des Lilas. Le premier étage est loué.', 'J’habite [ADRESSE 1]. Le premier étage est loué.'],
+    ['J’habite 12 rue des Lilas. Appartement 2 chambres.', 'J’habite [ADRESSE 1]. Appartement 2 chambres.'],
+    ['mon père a une maladie qui s’appelle Parkinson', 'mon père a une maladie qui s’appelle Parkinson'],
+    ['Le médicament, il s’appelle Kardegic.', 'Le médicament, il s’appelle Kardegic.'],
+    ['Du coup la maladie elle s’appelle Horton.', 'Du coup la maladie elle s’appelle Horton.'],
+    ['Je crois que le médicament s’appelle Kardegic.', 'Je crois que le médicament s’appelle Kardegic.'],
+    ['Elle s’appelle Alzheimer.', 'Elle s’appelle Alzheimer.'],
+    ['l’insuline s’appelle Lantus', 'l’insuline s’appelle Lantus'],
+    ['Le médicament que me donne le docteur s’appelle Humira', 'Le médicament que me donne le docteur s’appelle Humira'],
+    ['mon mari a une maladie elle s’appelle Charcot', 'mon mari a une maladie elle s’appelle Charcot'],
+    [[['Et le médicament s’appelle comment ?', 'a'], ['Il s’appelle Kardegic.', 'b']], 'Et le médicament s’appelle comment ? ‖ Il s’appelle Kardegic.'],
+    [[['Et votre médecin', 'a'], ['Disponible franchement', 'b']], 'Et votre médecin ‖ Disponible franchement'],
+    [[['Et votre fils il est', 'a'], ['Adorable', 'b']], 'Et votre fils il est ‖ Adorable'],
+    [[['Et votre médecin vous le voyez', 'a'], ['Régulièrement', 'b']], 'Et votre médecin vous le voyez ‖ Régulièrement'],
+    ['Rose et blanc c’est joli.', 'Rose et blanc c’est joli.'],
+    ['Claire et précise comme réponse.', 'Claire et précise comme réponse.'],
+    ['elle s’appelle Raynaud, l’infirmière', 'elle s’appelle [PERSONNE 1], l’infirmière'],
+    ['Le médecin qui me suit pour la maladie s’appelle Parkinson.', 'Le médecin qui me suit pour la maladie s’appelle [PERSONNE 1].'],
+  ]) assert.equal(lu(cas), attendu);
+});
+
+test('ce qu’une contre-lecture de ces reprises a trouvé encore', () => {
+  const lu = cas => anonymiser(passages(Array.isArray(cas) ? cas : [cas])).segments.map(segment => segment.texte).join(' ‖ ');
+  // Le mot de complément écrit en capitales, l'identifiant dit en lettres ; le code postal derrière une ville dite
+  // seule, mais pas derrière un mot qui ouvre la phrase ni devant ce qu'il compte ; devant « qui s'appelle », seul
+  // l'antécédent dit si l'on nomme quelqu'un ; un prénom qui est aussi un adjectif devant un proche ou un nombre.
+  for (const [cas, attendu] of [
+    ['J’habite 20 rue des Lilas APPARTEMENT 4.', 'J’habite [ADRESSE 1].'],
+    ['C’est 7 rue Pasteur DIGICODE 4512.', 'C’est [ADRESSE 1].'],
+    ['J’habite 8 rue du Vieux Code.', 'J’habite [ADRESSE 1].'],
+    ['J’habite 20 rue des Lilas code quatre cinq un deux.', 'J’habite [ADRESSE 1].'],
+    ['J’habite 20 rue des Lilas étage trois.', 'J’habite [ADRESSE 1].'],
+    ['J’habite 20 rue des Lilas au troisième.', 'J’habite [ADRESSE 1].'],
+    ['Mon adresse c’est Brioude, 43100.', 'Mon adresse c’est [NOM 1], [CODE POSTAL 1].'],
+    [[['Vous êtes d’où ?', 'a'], ['Langeac, 43300.', 'b']], 'Vous êtes d’où ? ‖ Langeac, [CODE POSTAL 1].'],
+    ['On a déménagé vers Aurillac, 15250.', 'On a déménagé vers Aurillac, [CODE POSTAL 1].'],
+    ['Le cabinet est dans le 69003.', 'Le cabinet est dans le [CODE POSTAL 1].'],
+    ['Je travaille dans le 63000.', 'Je travaille dans le [CODE POSTAL 1].'],
+    [[['Et votre médecin traitant c’est', 'a'], ['Lamoureux à Issoire', 'b']], 'Et votre médecin traitant c’est ‖ [NOM 1] à [LIEU 1]'],
+    [[['Et votre médecin traitant c’est', 'a'], ['Keller, à Brioude', 'b']], 'Et votre médecin traitant c’est ‖ [NOM 1], à [LIEU 1]'],
+    ['J’ai une voisine qui s’appelle Leclerc', 'J’ai une voisine qui s’appelle [PERSONNE 1]'],
+    ['A la pharmacie, la dame s’appelle Leclerc.', 'A la pharmacie, la dame s’appelle [PERSONNE 1].'],
+    ['C’est un monsieur qui s’appelle Wilson.', 'C’est un monsieur qui s’appelle [PERSONNE 1].'],
+    ['Rose et papi sont venus.', '[PERSONNE 1] et papi sont venus.'],
+    ['Claire et mamie étaient là.', '[PERSONNE 1] et mamie étaient là.'],
+    ['Ambre et deux amies sont passées.', '[PERSONNE 1] et deux amies sont passées.'],
+    ['Jade et quelqu’un d’autre.', '[PERSONNE 1] et quelqu’un d’autre.'],
+    ['J’habite 12 rue des Lilas, 2 portes plus loin que la pharmacie.', 'J’habite [ADRESSE 1], 2 portes plus loin que la pharmacie.'],
+    ['J’habite 12 rue des Lilas, 3 étages sans ascenseur.', 'J’habite [ADRESSE 1], 3 étages sans ascenseur.'],
+    ['C’est 7 rue Pasteur, le premier étage est en travaux.', 'C’est [ADRESSE 1], le premier étage est en travaux.'],
+    ['J’habite 12 rue des Lilas code un peu compliqué.', 'J’habite [ADRESSE 1] code un peu compliqué.'],
+    ['Total, 15000.', 'Total, 15000.'],
+    ['En France, 67000.', 'En France, 67000.'],
+    ['Après mon AVC, 15250.', 'Après mon AVC, 15250.'],
+    ['Niveau salaire je suis dans le 25000 par an.', 'Niveau salaire je suis dans le 25000 par an.'],
+    ['On est dans le 15000 de budget.', 'On est dans le 15000 de budget.'],
+    ['Mes plaquettes sont dans le 15000.', 'Mes plaquettes sont dans le 15000.'],
+    [[['Vous êtes suivie par un cardiologue', 'a'], ['Régulièrement oui', 'b']], 'Vous êtes suivie par un cardiologue ‖ Régulièrement oui'],
+    [[['Et votre médecin traitant c’est', 'a'], ['Formidable vraiment', 'b']], 'Et votre médecin traitant c’est ‖ Formidable vraiment'],
+    [[['Et votre médecin traitant c’est', 'a'], ['Indispensable pour moi', 'b']], 'Et votre médecin traitant c’est ‖ Indispensable pour moi'],
+    ['Mon mari a un cancer qui s’appelle Hodgkin.', 'Mon mari a un cancer qui s’appelle Hodgkin.'],
+    ['Le neurologue pense à un syndrome qui s’appelle Guillain-Barré.', 'Le neurologue pense à un syndrome qui s’appelle Guillain-Barré.'],
+    ['Le docteur m’a donné un antibiotique qui s’appelle Augmentin', 'Le docteur m’a donné un antibiotique qui s’appelle Augmentin'],
+  ]) assert.equal(lu(cas), attendu);
+});
+
+test('ce qu’une vérification de ces dernières reprises a trouvé à son tour', () => {
+  const lu = cas => anonymiser(passages(Array.isArray(cas) ? cas : [cas])).segments.map(segment => segment.texte).join(' ‖ ');
+  // Tout en capitales, l'adresse garde son complément et sa commune ; derrière « à Brioude, », le code postal reste un
+  // code devant « dans », « avec » ; « sœur » s'écrit avec la ligature ; le complément du nom ne dit pas qui est nommé
+  // (« une infirmière du service qui s'appelle ») ; « au deuxième trimestre », « appartement neuf » ne sont pas un étage
+  // ni un numéro ; un adverbe ou un infinitif en tête de réponse n'est pas un nom.
+  for (const [cas, attendu] of [
+    ['C’est 7 rue Pasteur DIGICODE 4512 BRIOUDE.', 'C’est [ADRESSE 1].'],
+    ['J’habite 20 RUE DES LILAS APPARTEMENT 4 43100 BRIOUDE.', 'J’habite [ADRESSE 1].'],
+    ['J’habite 4 allée des Tilleuls ÉTAGE 3 PORTE GAUCHE.', 'J’habite [ADRESSE 1].'],
+    ['J’habite à Brioude, 43100 dans la Haute-Loire.', 'J’habite à [LIEU 1], [CODE POSTAL 1] dans la Haute-Loire.'],
+    ['Je suis à Issoire, 63500 à côté de Clermont.', 'Je suis à [LIEU 1], [CODE POSTAL 1] à côté de [NOM 1].'],
+    ['J’habite à Brioude, 43100 avec mon mari.', 'J’habite à [LIEU 1], [CODE POSTAL 1] avec mon mari.'],
+    ['BRIOUDE, 43100.', 'BRIOUDE, [CODE POSTAL 1].'],
+    ['Langeac, 43000.', 'Langeac, [CODE POSTAL 1].'],
+    [[['Et votre médecin traitant c’est', 'a'], ['Lallement', 'b']], 'Et votre médecin traitant c’est ‖ [NOM 1]'],
+    [[['Vous êtes suivie par', 'a'], ['Petit.', 'b']], 'Vous êtes suivie par ‖ [NOM 1].'],
+    [[['Et votre médecin traitant c’est', 'a'], ['Normalement, le docteur Keller', 'b']], 'Et votre médecin traitant c’est ‖ Normalement, le docteur [PERSONNE 1]'],
+    ['J’ai une infirmière du service qui s’appelle Leclerc.', 'J’ai une infirmière du service qui s’appelle [PERSONNE 1].'],
+    ['J’ai un cancer du sein et mon oncologue s’appelle Wilson.', 'J’ai un cancer du sein et mon oncologue s’appelle [PERSONNE 1].'],
+    ['Ma sœur s’appelle Picard.', 'Ma sœur s’appelle [PERSONNE 1].'],
+    ['C’est la fille de mon voisin qui s’appelle Leclerc.', 'C’est la fille de mon voisin qui s’appelle [PERSONNE 1].'],
+    ['J’habite 20 rue des Lilas au troisième, porte gauche.', 'J’habite [ADRESSE 1].'],
+    ['J’habite 20 rue des Lilas code neuf cinq un deux.', 'J’habite [ADRESSE 1].'],
+    ['J’ai emménagé au 14 rue Pasteur au deuxième trimestre de ma grossesse.', 'J’ai emménagé au [ADRESSE 1] au deuxième trimestre de ma grossesse.'],
+    ['On a quitté le 14 rue Pasteur au dernier moment.', 'On a quitté le [ADRESSE 1] au dernier moment.'],
+    ['J’habite 14 rue Pasteur, appartement neuf, très lumineux.', 'J’habite [ADRESSE 1], appartement neuf, très lumineux.'],
+    ['Je vis à 10000 à l’heure.', 'Je vis à 10000 à l’heure.'],
+    ['à Paris, 20500 à peu près', 'à Paris, 20500 à peu près'],
+    ['Total, 15250.', 'Total, 15250.'],
+    ['Leucocytes, 12000.', 'Leucocytes, 12000.'],
+    ['Franchement, 15000.', 'Franchement, 15000.'],
+    [[['Et votre médecin traitant c’est', 'a'], ['Malheureusement, personne', 'b']], 'Et votre médecin traitant c’est ‖ Malheureusement, personne'],
+    [[['Et votre médecin traitant c’est', 'a'], ['Aller le voir c’est compliqué', 'b']], 'Et votre médecin traitant c’est ‖ Aller le voir c’est compliqué'],
+    [[['Vous êtes suivie par un cardiologue', 'a'], ['Consulter ça sert à rien', 'b']], 'Vous êtes suivie par un cardiologue ‖ Consulter ça sert à rien'],
+    ['C’est la maladie de mon père qui s’appelle Charcot.', 'C’est la maladie de mon père qui s’appelle Charcot.'],
+    ['J’ai vu le docteur et le médicament s’appelle Kardegic.', 'J’ai vu le docteur et le médicament s’appelle Kardegic.'],
+    ['Le médicament que me donne le docteur s’appelle Humira', 'Le médicament que me donne le docteur s’appelle Humira'],
+    ['Rose et très gonflé le genou.', 'Rose et très gonflé le genou.'],
+    ['Claire et nette vous voyez.', 'Claire et nette vous voyez.'],
+    ['Rose et violet vont bien ensemble.', 'Rose et violet vont bien ensemble.'],
+    // Un millier rond derrière la ville où l'on dit habiter ; l'étage écrit en chiffres ; « secrétaire » est un rôle.
+    ['J’habite à Tulle, 19000 dans la Corrèze.', 'J’habite à [LIEU 1], [CODE POSTAL 1] dans la Corrèze.'],
+    ['On est au Puy, 43000 dans la Haute-Loire.', 'On est au [LIEU 1], [CODE POSTAL 1] dans la Haute-Loire.'],
+    ['Je suis de Clermont, 63000 à la base.', 'Je suis de [NOM 1], [CODE POSTAL 1] à la base.'],
+    ['J’habite 12 rue des Lilas au 3ème, porte 4.', 'J’habite [ADRESSE 1].'],
+    ['La secrétaire du centre qui s’appelle Picard est adorable.', 'La secrétaire du centre qui s’appelle [PERSONNE 1] est adorable.'],
+    ['J’habite à Paris, 20000 et quelques habitants dans le quartier.', 'J’habite à Paris, 20000 et quelques habitants dans le quartier.'],
+    ['J’habite à Bordeaux, 33000 personnes ont défilé.', 'J’habite à Bordeaux, 33000 personnes ont défilé.'],
+    ['J’ai emménagé au 14 rue Pasteur au 2e trimestre.', 'J’ai emménagé au [ADRESSE 1] au 2e trimestre.'],
+  ]) assert.equal(lu(cas), attendu);
+});
+
 test('limites connues face au moteur précédent', () => {
   const lu = texte => anonymiser(passages([texte])).segments[0].texte;
   for (const [phrase, attendu] of [
@@ -321,7 +505,18 @@ test('limites connues face au moteur précédent', () => {
     // un mot des lexiques de santé au milieu d'une phrase, sans rien qui dise une personne
     ['J’ai vu Dafalgan hier à la clinique.', 'J’ai vu Dafalgan hier à la clinique.'],
     ['J’ai vu Wilson hier à la clinique.', 'J’ai vu Wilson hier à la clinique.'],
+    // derrière « moi c'est », le nom d'une maladie éponyme reste lisible même s'il nomme quelqu'un ; un nom de voie ou
+    // de commune transcrit sans majuscule ; un second numéro collé à un numéro de sécurité sociale, masqué à part
+    ['moi c’est Horton, enchanté', 'moi c’est Horton, enchanté'],
+    ['J’habite 12 rue du Docteur roux.', 'J’habite [ADRESSE 1] roux.'],
+    ['Mon numéro : 1 85 03 75 116 084 22 02 05 71.', 'Mon numéro : [NUMÉRO 1] [NUMÉRO 2].'],
+    ['12 rue des Lilas à brioude', '[ADRESSE 1] à brioude'],
   ]) assert.equal(lu(phrase), attendu);
+  // À l'inverse, masqué à tort : un mot courant hors des listes, dit en tête de tour après un passage sans ponctuation
+  // finale, quand il n'apparaît nulle part en minuscules.
+  for (const [cas, attendu] of [
+    [[['Et du coup vous diriez que c’était', 'a'], ['Brutal oui c’est sûr', 'b']], 'Et du coup vous diriez que c’était ‖ [NOM 1] oui c’est sûr'],
+  ]) assert.equal(anonymiser(passages(cas)).segments.map(segment => segment.texte).join(' ‖ '), attendu);
 });
 
 test('une transcription de deux heures se traite en moins de cinq secondes', () => {

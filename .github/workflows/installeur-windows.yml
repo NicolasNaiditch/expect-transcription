@@ -42,12 +42,16 @@ jobs:
           "DOSSIER=$($exe.DirectoryName)" >> $env:GITHUB_ENV
           "$($exe.FullName) · $v"
 
-      - name: Transcrire une phrase avec le moteur livré
+      - name: Préparer une phrase dite par une voix de synthèse
+        shell: powershell
         run: |
           Add-Type -AssemblyName System.Speech
           $f = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, 'Sixteen', 'Mono')
           $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
           $s.SetOutputToWaveFile("$pwd\phrase.wav", $f); $s.Speak('Good morning. The interview starts now, and everything stays on this computer.'); $s.Dispose()
+
+      - name: Transcrire une phrase avec le moteur livré
+        run: |
           $c = Get-Content modeles.json -Raw | ConvertFrom-Json
           $m = @($c.modeles | Where-Object id -eq 'leger') + @($c.locuteurs)
           foreach ($x in $m) {
@@ -57,7 +61,7 @@ jobs:
           & "$env:DOSSIER\resources\bin\whisper-cli.exe" -m $m[0].fichier -f phrase.wav -l en -otxt -of phrase
           if ($LASTEXITCODE) { throw "whisper-cli : code $LASTEXITCODE" }
           $t = Get-Content phrase.txt -Raw; "Texte : $t"
-          if ($t -notmatch 'interview' -or $t -notmatch 'computer') { throw 'La phrase n’est pas reconnue' }
+          if ($t -notmatch 'interview' -or $t -notmatch 'computer') { throw "La phrase n'est pas reconnue" }
 
       - name: Chercher les voix avec le moteur livré
         run: |
@@ -68,7 +72,7 @@ jobs:
       - name: Lancer l'app
         run: |
           $p = Start-Process "$env:DOSSIER\Expect Transcription.exe" -PassThru; Start-Sleep 20
-          if ($p.HasExited) { throw "L’app s’est fermée (code $($p.ExitCode))" }
+          if ($p.HasExited) { throw "L'app s'est fermée (code $($p.ExitCode))" }
           $q = Get-Process 'Expect Transcription' | Where-Object MainWindowTitle; if (-not $q) { throw 'Aucune fenêtre ouverte' }
           "Fenêtre : $($q.MainWindowTitle)"
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -88,4 +92,4 @@ jobs:
         run: |
           $u = Get-ChildItem $env:DOSSIER -Filter 'Uninstall*.exe' | Select-Object -First 1; if (-not $u) { throw 'Désinstalleur introuvable' }
           Start-Process $u.FullName -ArgumentList '/S' -Wait; Start-Sleep 10
-          if (Test-Path "$env:DOSSIER\Expect Transcription.exe") { throw 'L’app est encore là' }
+          if (Test-Path "$env:DOSSIER\Expect Transcription.exe") { throw "L'app est encore là" }

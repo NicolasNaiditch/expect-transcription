@@ -18,6 +18,8 @@ Une version préparée depuis un Mac n’est pas une version Windows validée. C
 
 Sans signature Authenticode, Windows affiche « Windows a protégé votre ordinateur » ; Smart App Control peut bloquer l’installateur. Noter ce que voit la personne qui installe.
 
+Une fois la version publiée, l’action « Essayer l’installeur Windows » (onglet Actions) l’installe sur une machine neuve, la lance et lui fait transcrire une phrase. Elle ne remplace pas la grille ci-dessous.
+
 ## Grille de recette (données fictives ou autorisées)
 
 | Parcours | Attendu | Noter |

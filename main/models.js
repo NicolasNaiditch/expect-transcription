@@ -185,7 +185,7 @@ async function freeSpace(bytes) {
   }
 }
 
-// Les erreurs réseau de Chromium (« net::ERR_… ») ne disent rien à un étudiant : on dit quoi essayer.
+// Les erreurs réseau de Chromium (« net::ERR_… ») ne disent rien à la personne qui les lit : on dit quoi essayer.
 function networkError(error) {
   const code = /net::(ERR_[A-Z0-9_]+)/.exec(String(error?.message || ''))?.[1];
   if (!code || error?.name === 'AbortError') return error;

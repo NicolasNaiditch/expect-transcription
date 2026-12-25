@@ -384,7 +384,7 @@ test('après une correction, les mots inchangés gardent leur horaire et un mot 
   // Insertion en tête : les mots nouveaux partent du début du passage ; mot retiré : les autres ne bougent pas.
   assert.deepEqual(corrige('alors donc un deux trois'), [['alors', 10, 10], ['donc', 10, 10], ['un', 10, 11], ['deux', 11, 12], ['trois', 12, 13]]);
   assert.deepEqual(corrige('un trois'), [['un', 10, 11], ['trois', 12, 13]]);
-  // Le lecteur ne marque comme aligné qu'un mot dont la fin dépasse le début (timedEnd, ADR 0073).
+  // Le lecteur ne marque comme aligné qu'un mot dont la fin dépasse le début (timedEnd).
   const aligned = corrige('un deux et trois').filter(([, debut, fin]) => fin > debut).map(([mot]) => mot);
   assert.deepEqual(aligned, ['un', 'deux', 'trois']);
 });

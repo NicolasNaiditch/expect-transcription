@@ -91,7 +91,7 @@ function model(value) {
     }) };
 }
 
-// Une voix de moins de 8 s de passages, sans décision humaine, rejoint « Non attribué » (ADR 0069 et 0070).
+// Une voix de moins de 8 s de passages, sans décision humaine, rejoint « Non attribué ».
 const SHORT_VOICE_S = 8;
 function shortVoice(rows) {
   return rows.reduce((seconds, row) => seconds + Math.max(0, row.fin - row.debut), 0) < SHORT_VOICE_S;

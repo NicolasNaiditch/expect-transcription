@@ -1,6 +1,6 @@
 name: Un défaut
 description: Quelque chose ne marche pas, ou pas comme prévu.
-labels: [défaut]
+labels: [bug]
 body:
   - type: markdown
     attributes:
@@ -24,7 +24,7 @@ body:
     attributes:
       label: Version de l’app et modèle utilisé
       description: "« Offert par ExpectPatient » donne la version ; Réglages, le modèle (Léger, Rapide ou Précis)."
-      placeholder: 0.3.6 · Rapide
+      placeholder: 0.3.7 · Rapide
     validations:
       required: true
   - type: textarea

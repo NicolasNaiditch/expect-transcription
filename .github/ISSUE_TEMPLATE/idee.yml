@@ -1,6 +1,6 @@
 name: Une idée
 description: Une fonction qui manque, une gêne, une amélioration (reprise du texte, exports, ergonomie…).
-labels: [idée]
+labels: [enhancement]
 body:
   - type: textarea
     id: besoin

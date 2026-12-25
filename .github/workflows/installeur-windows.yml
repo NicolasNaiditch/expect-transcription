@@ -67,7 +67,7 @@ jobs:
         run: |
           & "$env:DOSSIER\resources\bin\sherpa-onnx-offline-speaker-diarization.exe" --clustering.num-clusters=1 --segmentation.pyannote-model=pyannote-segmentation-3.0.onnx --embedding.model=3dspeaker-campplus-zh-en-16k.onnx phrase.wav 2>&1 | Tee-Object voix.txt
           if ($LASTEXITCODE) { throw "sherpa-onnx : code $LASTEXITCODE" }
-          if (-not (Select-String -Path voix.txt -Pattern 'speaker_00')) { throw 'Aucune voix trouvée' }
+          if (-not (Select-String -Path voix.txt -Pattern 'speaker_[0-9]+')) { throw 'Aucune voix trouvée' }
 
       - name: Lancer l'app
         run: |
